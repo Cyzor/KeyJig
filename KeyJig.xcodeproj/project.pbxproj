@@ -466,7 +466,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-	AA4004010000000000000001 /* Build configuration list for PBXNativeTarget "KeyJigTests" */ = {
+		AA4004010000000000000001 /* Build configuration list for PBXNativeTarget "KeyJigTests" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				AA4008010000000000000001 /* Debug */,

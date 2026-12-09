@@ -42,8 +42,16 @@ private func resetAccessibilityGrant() {
         // leave the per-target row orphaned. tccutil exits non-zero when it
         // actually failed (a bogus service name gives 70), so the status is
         // worth keeping rather than firing blind.
+        //
+        // The per-target service only exists on 27.3+. Asking older systems to
+        // reset it fails — correctly — and would raise the failure alert over
+        // an otherwise successful reset, so don't ask. (The button is gated to
+        // 27.3 today, but this function shouldn't depend on that to be right.)
+        var services = ["Accessibility"]
+        if accessibilityIsPerTarget { services.insert("AccessibilityPerTarget", at: 0) }
+
         var resetOK = true
-        for service in ["AccessibilityPerTarget", "Accessibility"] {
+        for service in services {
             let reset = Process()
             reset.executableURL = URL(fileURLWithPath: "/usr/bin/tccutil")
             reset.arguments = ["reset", service, id]
