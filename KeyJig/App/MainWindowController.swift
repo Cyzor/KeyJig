@@ -98,7 +98,15 @@ class MainWindowController: NSWindowController, NSWindowDelegate {
                 let previewTopPad: CGFloat = 16 // .padding([.horizontal, .top])
                 let outerSpacing: CGFloat = 16  // VStack(spacing: 16) gap
                 let contentMinH = previewTopPad + previewMinH + outerSpacing + belowH
-                let newMinH = max(520, (titleH + contentMinH).rounded(.up))
+                // Clamp the derived minimum. `belowH` comes from a GeometryReader
+                // over wrapping text, so it grows as the window narrows — without
+                // a ceiling that feedback has no fixed point, and a tall banner
+                // (e.g. the per-app Accessibility notice) can drive minSize up to
+                // maxSize and leave the window huge and unresizable.
+                let ceiling = min(win.maxSize.height,
+                                  (win.screen ?? NSScreen.main)?.visibleFrame.height ?? 900)
+                let newMinH = min(ceiling,
+                                  max(520, (titleH + contentMinH).rounded(.up)))
                 win.minSize.height = newMinH
                 guard win.frame.height < newMinH else { return }
                 var f = win.frame

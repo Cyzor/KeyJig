@@ -460,20 +460,27 @@ struct ContentView: View {
             }
         }
         let base: String
+        // A status set by an operation (e.g. the post-push success line, which
+        // already names Break Apart) stands on its own — appending the generic
+        // hint to it printed the same instruction twice.
+        let baseIsGeneric: Bool
         if !appState.statusMessage.isEmpty {
             base = appState.statusMessage
+            baseIsGeneric = false
         } else if hasContent && !isPDFMode {
             base = NSLocalizedString(
                 "status.ready",
                 comment: "Status: SVG is loaded and ready to use")
+            baseIsGeneric = true
         } else if hasContent && isPDFMode {
             base = NSLocalizedString(
                 "status.keynote.pulled",
                 comment: "Status: PDF was pulled from Keynote successfully")
+            baseIsGeneric = true
         } else {
             return ""
         }
-        return (showBreakApartHint && hasContent && !isPDFMode)
+        return (baseIsGeneric && showBreakApartHint && hasContent && !isPDFMode)
             ? base + "\n\n" + Self.breakApartInstruction : base
     }
 
@@ -621,6 +628,11 @@ struct ContentView: View {
                     Text(computedStatusMessage)
                         .font(.subheadline)
                         .multilineTextAlignment(.center)
+                        // Wrap to as many lines as the text needs instead of
+                        // truncating when the window is narrow or a sibling
+                        // (spinner, Convert button) eats the width.
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity)
                         .foregroundColor(
                             appState.conversionStatus == .failed ? .red : .secondary
                         )
@@ -716,7 +728,13 @@ struct ContentView: View {
                         comment: "Notice: permission to control Keynote lapsed; set Keynote to Always in the per-app list"))
                         .font(.caption)
                         .foregroundColor(.secondary)
-                    Spacer()
+                        // Wrap rather than truncate when the window is narrow,
+                        // but bounded: this height feeds BelowPreviewHeightKey,
+                        // which drives the window's minimum height. Unbounded
+                        // growth there is a feedback loop with no fixed point.
+                        .fixedSize(horizontal: false, vertical: true)
+                        .lineLimit(3)
+                    Spacer(minLength: 8)
                     Button(NSLocalizedString(
                         "settings.accessibility.open_settings",
                         comment: "Button: open System Settings to grant accessibility")) {
@@ -740,7 +758,13 @@ struct ContentView: View {
                         comment: "Accessibility notice: access required for Keynote interactions"))
                         .font(.caption)
                         .foregroundColor(.secondary)
-                    Spacer()
+                        // Wrap rather than truncate when the window is narrow,
+                        // but bounded: this height feeds BelowPreviewHeightKey,
+                        // which drives the window's minimum height. Unbounded
+                        // growth there is a feedback loop with no fixed point.
+                        .fixedSize(horizontal: false, vertical: true)
+                        .lineLimit(3)
+                    Spacer(minLength: 8)
                     Button(NSLocalizedString(
                         "settings.accessibility.open_settings",
                         comment: "Button: open System Settings to grant accessibility")) {
@@ -763,7 +787,13 @@ struct ContentView: View {
                         comment: "Notice: a Keynote pull is taking unusually long, likely a permission problem"))
                         .font(.caption)
                         .foregroundColor(.secondary)
-                    Spacer()
+                        // Wrap rather than truncate when the window is narrow,
+                        // but bounded: this height feeds BelowPreviewHeightKey,
+                        // which drives the window's minimum height. Unbounded
+                        // growth there is a feedback loop with no fixed point.
+                        .fixedSize(horizontal: false, vertical: true)
+                        .lineLimit(3)
+                    Spacer(minLength: 8)
                     Button(NSLocalizedString(
                         "settings.accessibility.open_settings",
                         comment: "Button: open System Settings")) {
@@ -786,7 +816,13 @@ struct ContentView: View {
                         comment: "Notice: Keynote automation permission is denied"))
                         .font(.caption)
                         .foregroundColor(.secondary)
-                    Spacer()
+                        // Wrap rather than truncate when the window is narrow,
+                        // but bounded: this height feeds BelowPreviewHeightKey,
+                        // which drives the window's minimum height. Unbounded
+                        // growth there is a feedback loop with no fixed point.
+                        .fixedSize(horizontal: false, vertical: true)
+                        .lineLimit(3)
+                    Spacer(minLength: 8)
                     Button(NSLocalizedString(
                         "settings.accessibility.open_settings",
                         comment: "Button: open System Settings")) {
