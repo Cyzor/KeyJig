@@ -429,9 +429,15 @@ struct SettingsView: View {
                         .foregroundColor(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
 
+                    // The escaping rules and {source} values used to sit in the
+                    // body text above, which repeated this very line. Kept as a
+                    // tooltip on the tokens they describe.
                     Text("{svgPath}  ·  {svgName}  ·  {source}")
                         .font(.system(.caption, design: .monospaced))
                         .foregroundColor(.secondary)
+                        .help(NSLocalizedString(
+                            "tooltip.settings.hook_tokens",
+                            comment: "Tooltip explaining hook token escaping and the {source} values"))
 
                     ASScriptEditor(text: $completionHookScript)
                         .frame(minHeight: 88)
