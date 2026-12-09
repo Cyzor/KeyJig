@@ -10,6 +10,11 @@ enum KeynoteInsertError: LocalizedError {
     case keynoteTooOld(String)
     case noDocumentOpen
     case accessibilityDenied
+    /// macOS 27.3+: we are trusted overall, but not for *this* Keynote —
+    /// either the per-app grant is set to "Ask First" and has lapsed, or it
+    /// was never extended to this app. Distinct from `accessibilityDenied`
+    /// because the fix is a different control in a different pane.
+    case accessibilityLapsedForKeynote
     case fileWriteError(Error)
     case pasteFailed
 
@@ -33,6 +38,10 @@ enum KeynoteInsertError: LocalizedError {
             return NSLocalizedString(
                 "error.keynote.accessibility",
                 comment: "Error: Accessibility access not granted")
+        case .accessibilityLapsedForKeynote:
+            return NSLocalizedString(
+                "error.keynote.accessibility_lapsed",
+                comment: "Error: permission to control Keynote has lapsed; set it to Always in the per-app list")
         case .fileWriteError(let underlying):
             return underlying.localizedDescription
         case .pasteFailed:
@@ -42,6 +51,29 @@ enum KeynoteInsertError: LocalizedError {
         }
     }
 }
+
+// MARK: - Accessibility scope (macOS 27.3+)
+
+/// macOS 27.3 and later, where "System & App Protection Override" can grant
+/// Accessibility for *chosen apps* rather than the whole Mac.
+///
+/// The per-target grant is the right one for KeyJig — it only ever drives
+/// Keynote — but it has two sharp edges. The consent dialog's only
+/// affirmative option is "Allow Until Tomorrow", and the persistent "Always"
+/// setting is reachable only from System Settings afterward. And a grant that
+/// is limited or lapsed still reads as trusted: `AXIsProcessTrusted()` returns
+/// true while the actual AX call is refused.
+let accessibilityIsPerTarget: Bool = {
+    let v = ProcessInfo.processInfo.operatingSystemVersion
+    return (v.majorVersion, v.minorVersion) >= (27, 3)
+}()
+
+/// System Settings pane listing the per-app Accessibility grants, where the
+/// user can switch a target from "Ask First" to "Always". 27.3 added this
+/// anchor; `Privacy_Accessibility` (used elsewhere for the top-level pane)
+/// still resolves on both older and newer systems.
+let accessibilityAppsSettingsURL = URL(
+    string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AccessibilityApps")!
 
 // MARK: - Keynote identity
 
@@ -292,15 +324,29 @@ func sendSVGToKeynote(
     // 8. Click the Paste menu item by its keyboard shortcut character — language-independent,
     //    no keystroke simulation.
     DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
-        let ok = pressMenuItemWithCmdChar("v", appPID: pid)
-        log.info("AX paste press result: \(ok, privacy: .public)")
+        let outcome = pressMenuItemWithCmdChar("v", appPID: pid)
+        log.info("AX paste press outcome: \(String(describing: outcome), privacy: .public)")
+
+        // A refusal here, rather than at the AXIsProcessTrusted() gate above,
+        // is the macOS 27.3 per-target case: trusted overall, not for this
+        // Keynote. Reporting it as a generic paste failure would send the
+        // user hunting for a problem in their artwork.
+        let error: KeynoteInsertError?
+        switch outcome {
+        case .pressed:
+            error = nil
+        case .notPermitted:
+            error = accessibilityIsPerTarget ? .accessibilityLapsedForKeynote : .accessibilityDenied
+        case .menuItemNotFound, .pressFailed:
+            error = .pasteFailed
+        }
 
         // 9. Report the result now; restore the pasteboard later. The restore
         //    is deliberately generous (1.5 s): a busy Keynote can resolve the
         //    paste well after the AX press returns, and restoring too early
         //    makes it paste the user's old clipboard instead. The file URL on
         //    the pasteboard stays valid throughout, so a late restore is safe.
-        completion(ok ? nil : .pasteFailed)
+        completion(error)
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
             // Skip the restore if something else (the user, another app)
             // changed the pasteboard in the meantime — don't clobber it.
@@ -352,26 +398,65 @@ private func restoreGeneralPasteboard(_ snapshot: [[PasteboardEntry]]) {
 
 // MARK: - AX menu-item press
 
+/// Why an AX menu press didn't happen — the caller needs to tell "macOS
+/// refused us" apart from "the menu wasn't where we looked", because only the
+/// first one is the user's to fix.
+enum AXPressOutcome: Equatable {
+    case pressed
+    /// macOS refused the Accessibility API. On macOS 27.3 this is reachable
+    /// *while* `AXIsProcessTrusted()` still returns true — see
+    /// `accessibilityLimitedToChosenApps`.
+    case notPermitted
+    /// We were allowed in, but no Command-only item with that shortcut
+    /// character existed in the target's menu bar.
+    case menuItemNotFound
+    /// Allowed in, item found, but the press itself failed.
+    case pressFailed(AXError)
+}
+
 /// Walks the menu bar of the given process looking for a menu item whose
 /// keyboard shortcut character matches `char` with no extra modifiers (i.e.
 /// Command-only, since Command is implicit for menu shortcuts).
-/// Returns true if the item was found and pressed.
-func pressMenuItemWithCmdChar(_ char: String, appPID: pid_t) -> Bool {
+///
+/// Returns *why* it failed, not just that it did: under macOS 27.3's
+/// per-target Accessibility a denial surfaces here rather than at the
+/// `AXIsProcessTrusted()` gate, and it must not be reported to the user as a
+/// generic paste failure.
+func pressMenuItemWithCmdChar(_ char: String, appPID: pid_t) -> AXPressOutcome {
     let app = AXUIElementCreateApplication(appPID)
 
     var menuBarRef: AnyObject?
-    guard AXUIElementCopyAttributeValue(
-        app, kAXMenuBarAttribute as CFString, &menuBarRef) == .success,
-          let menuBar = menuBarRef else {
-        log.error("Could not get Keynote menu bar")
-        return false
+    let menuBarErr = AXUIElementCopyAttributeValue(
+        app, kAXMenuBarAttribute as CFString, &menuBarRef)
+    guard menuBarErr == .success, let menuBar = menuBarRef else {
+        // This is where a per-target denial lands: reading another app's menu
+        // bar is itself an Accessibility operation, so we're refused before
+        // any press is attempted.
+        //
+        // Match `.apiDisabled` (-25211) only. Measured on 27.3: a refused read
+        // returns -25211, while -25204 (`.cannotComplete`) is also what a dead
+        // or unresponsive target PID returns — treating that as a permission
+        // problem would send the user to System Settings over a Keynote that
+        // simply quit mid-operation.
+        if menuBarErr == .apiDisabled {
+            log.error("AX menu bar refused (\(menuBarErr.rawValue, privacy: .public)) — Accessibility not in effect for this target")
+            return .notPermitted
+        }
+        log.error("Could not get Keynote menu bar (AX \(menuBarErr.rawValue, privacy: .public))")
+        return .menuItemNotFound
     }
     let menuBarElement = menuBar as! AXUIElement
 
     var topItemsRef: AnyObject?
-    guard AXUIElementCopyAttributeValue(
-        menuBarElement, kAXChildrenAttribute as CFString, &topItemsRef) == .success,
-          let topItems = topItemsRef as? [AXUIElement] else { return false }
+    let topItemsErr = AXUIElementCopyAttributeValue(
+        menuBarElement, kAXChildrenAttribute as CFString, &topItemsRef)
+    guard topItemsErr == .success, let topItems = topItemsRef as? [AXUIElement] else {
+        if topItemsErr == .apiDisabled {
+            log.error("AX menu children refused (\(topItemsErr.rawValue, privacy: .public))")
+            return .notPermitted
+        }
+        return .menuItemNotFound
+    }
 
     for topItem in topItems {
         // Each menu-bar item has one child: the drop-down AXMenu.
@@ -397,12 +482,17 @@ func pressMenuItemWithCmdChar(_ char: String, appPID: pid_t) -> Bool {
 
             let result = AXUIElementPerformAction(item, kAXPressAction as CFString)
             log.debug("Pressed Cmd+\(char, privacy: .public), AX result \(result.rawValue, privacy: .public)")
-            return result == .success
+            if result == .success { return .pressed }
+            if result == .apiDisabled {
+                log.error("AX press refused (\(result.rawValue, privacy: .public))")
+                return .notPermitted
+            }
+            return .pressFailed(result)
         }
     }
 
     log.error("No Cmd+\(char, privacy: .public) menu item found in Keynote")
-    return false
+    return .menuItemNotFound
 }
 
 private func axFirstChild(of element: AXUIElement) -> AXUIElement? {

@@ -161,7 +161,22 @@ class AppState: ObservableObject {
 
     /// True when KeyJig has Accessibility permission. Drives the enabled state
     /// of "Place SVG in Keynote" and the visibility of the lock notice.
+    ///
+    /// On macOS 27.3+ this can be true while KeyJig still can't drive Keynote:
+    /// `AXIsProcessTrusted()` only reports that *some* Accessibility grant
+    /// exists, not that it covers this target. `accessibilityLapsedForKeynote`
+    /// carries that case.
     @Published var accessibilityGranted: Bool = AXIsProcessTrusted()
+
+    /// Set when an AX operation on Keynote was refused even though
+    /// `accessibilityGranted` is true — the macOS 27.3 per-target case, where
+    /// the grant is limited to chosen apps or its "Ask First" window lapsed.
+    ///
+    /// Only ever set from an actual refusal, never from a speculative probe:
+    /// there is no API that reports per-target scope, and a standing banner
+    /// that guesses would nag exactly when nothing is wrong. Cleared on the
+    /// next successful placement.
+    @Published var accessibilityLapsedForKeynote: Bool = false
 
     /// Whether macOS has granted Automation permission to send Apple Events to
     /// Keynote. nil = not yet determined (first use will prompt the user and

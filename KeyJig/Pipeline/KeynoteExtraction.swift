@@ -680,7 +680,13 @@ private func extractSelectionViaPaste(
     }
 
     // AX-paste the user's copied selection into the scratch doc.
-    _ = pressMenuItemWithCmdChar("v", appPID: keynotePID)
+    // A refusal here (macOS 27.3 per-target Accessibility) would otherwise
+    // surface as the generic "nothing pasted" fallback below, sending the user
+    // looking for a problem in their selection. Log the real cause; the tier
+    // still falls through to the export path, which needs no AX access.
+    if case .notPermitted = pressMenuItemWithCmdChar("v", appPID: keynotePID) {
+        log.error("paste tier: AX paste refused — Accessibility not in effect for Keynote; falling through to export")
+    }
 
     // Poll for the pasted objects instead of a fixed sleep: returns as soon as
     // the paste lands (often <100ms) and tolerates a slow Keynote up to the cap.
@@ -1356,7 +1362,10 @@ private func extractClipboardViaScratchDoc(keynotePID: pid_t,
         NSAppleScript(source: closeScript)!.executeAndReturnError(nil)
     }
 
-    _ = pressMenuItemWithCmdChar("v", appPID: keynotePID)
+    // See extractSelectionViaPaste for why the refusal is logged explicitly.
+    if case .notPermitted = pressMenuItemWithCmdChar("v", appPID: keynotePID) {
+        log.error("clipboard tier: AX paste refused — Accessibility not in effect for Keynote")
+    }
 
     // Poll for the pasted objects instead of a fixed sleep: returns as soon as
     // the paste lands (often <100ms) and tolerates a slow Keynote up to the cap.

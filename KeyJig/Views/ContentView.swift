@@ -702,7 +702,34 @@ struct ContentView: View {
             // Keynote pull buttons are visible (⌘E uses AX paste).
             let keynoteButtonsVisible = (optionMonitor.isHeld && !isPopoverContext)
                 || alwaysShowOptionalKeynoteButtons
-            if !appState.accessibilityGranted
+            if appState.accessibilityLapsedForKeynote {
+                // macOS 27.3+: trusted overall, refused for Keynote. Shown only
+                // after a real refusal — see AppState.accessibilityLapsedForKeynote.
+                // The button goes to the per-app list, not the top-level pane,
+                // because the fix is switching Keynote to "Always" there.
+                HStack(spacing: 6) {
+                    Image(systemName: "lock.fill")
+                        .foregroundColor(.orange)
+                        .font(.caption)
+                    Text(NSLocalizedString(
+                        "accessibility.lapsed_notice",
+                        comment: "Notice: permission to control Keynote lapsed; set Keynote to Always in the per-app list"))
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                    Spacer()
+                    Button(NSLocalizedString(
+                        "settings.accessibility.open_settings",
+                        comment: "Button: open System Settings to grant accessibility")) {
+                        NSWorkspace.shared.open(accessibilityAppsSettingsURL)
+                    }
+                    .font(.caption)
+                    .help(NSLocalizedString(
+                        "tooltip.settings.accessibility_apps_open",
+                        comment: "Tooltip: opens the per-app Accessibility list"))
+                }
+                .padding(.horizontal)
+                .padding(.bottom, 6)
+            } else if !appState.accessibilityGranted
                 && (!appState.svgString.isEmpty || keynoteButtonsVisible) {
                 HStack(spacing: 6) {
                     Image(systemName: "lock.fill")
@@ -844,6 +871,13 @@ struct ContentView: View {
                     sendSVGToKeynote(
                         svgData: appState.svgString, originPath: appState.svgURL
                     ) { error in
+                        // See AppDelegate.placeSVGInKeynote: pattern-match,
+                        // since KeynoteInsertError isn't Equatable.
+                        if case .accessibilityLapsedForKeynote = error {
+                            appState.accessibilityLapsedForKeynote = true
+                        } else {
+                            appState.accessibilityLapsedForKeynote = false
+                        }
                         if let error = error {
                             appState.keynoteSendStatus = .failed
                             appState.statusMessage = error.localizedDescription

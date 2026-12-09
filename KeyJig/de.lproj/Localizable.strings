@@ -178,6 +178,9 @@
 "accessibility.accessibility_granted" = "Bedienungshilfenzugriff erlaubt";
 "accessibility.accessibility_needed" = "Bedienungshilfenzugriff nicht erlaubt";
 "accessibility.keynote_notice" = "Für Keynote-Aktionen ist Bedienungshilfenzugriff erforderlich.";
+"error.keynote.accessibility_lapsed" = "KeyJig darf Keynote derzeit nicht steuern. Setze Keynote in den Systemeinstellungen ▸ Datenschutz & Sicherheit in der App-Liste von KeyJig auf „Immer“ und versuche es erneut.";
+"accessibility.lapsed_notice" = "Die Berechtigung zum Steuern von Keynote ist abgelaufen. Setze Keynote auf „Immer“, um nicht erneut gefragt zu werden.";
+"tooltip.settings.accessibility_apps_open" = "Systemeinstellungen öffnen, um Keynote für KeyJig auf „Immer“ zu setzen";
 "tooltip.settings.accessibility_open" = "Systemeinstellungen öffnen, um KeyJig Bedienungshilfenzugriff zu gewähren";
 "settings.section.integration" = "Integration";
 "settings.external_deps" = "Externe Abhängigkeiten";

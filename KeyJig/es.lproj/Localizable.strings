@@ -177,6 +177,9 @@
 "accessibility.accessibility_granted" = "Permiso de accesibilidad concedido";
 "accessibility.accessibility_needed" = "Permiso de accesibilidad no concedido";
 "accessibility.keynote_notice" = "Se requiere acceso de accesibilidad para las interacciones con Keynote.";
+"error.keynote.accessibility_lapsed" = "KeyJig no tiene permiso para controlar Keynote en este momento. En Configuración del Sistema ▸ Privacidad y seguridad, define Keynote como “Siempre” en la lista de apps de KeyJig e inténtalo de nuevo.";
+"accessibility.lapsed_notice" = "El permiso para controlar Keynote ha caducado. Define Keynote como “Siempre” para que no se te vuelva a preguntar.";
+"tooltip.settings.accessibility_apps_open" = "Abrir Configuración del Sistema para definir Keynote como “Siempre” para KeyJig";
 "tooltip.settings.accessibility_open" = "Abrir Configuración del Sistema para conceder permiso de accesibilidad a KeyJig";
 "settings.section.integration" = "Integración";
 "settings.external_deps" = "Dependencias externas";
