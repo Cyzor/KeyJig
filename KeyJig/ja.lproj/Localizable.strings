@@ -46,10 +46,10 @@
 "status.copied_pdf" = "PDFをクリップボードにコピーしました！";
 "status.pdf_render_failed" = "現在のコンテンツからPDFを生成できませんでした。";
 "status.keynote.sending" = "Keynoteに配置中…";
-"status.keynote.success" = "Keynoteに配置しました — オブジェクトを選択し、フォーマット ▸ 図形と線 ▸ 分割を選択してください。";
+"status.keynote.success" = "Keynoteに配置しました — フォーマット ▸ 図形と線 ▸ 分割を選択。";
 "status.keynote.pulling" = "Keynoteから変換中…";
 "status.keynote.pulled" = "Keynoteから取り出しました — プレビューをドラッグするか、PDFをコピーしてください。";
-"instruction.break_apart" = "Keynoteに配置後、オブジェクトを選択し、フォーマット ▸ 図形と線 ▸ 分割を選択してください。";
+"instruction.break_apart" = "Keynoteで選択し、フォーマット ▸ 図形と線 ▸ 分割を選択。";
 
 /* ── Buttons ────────────────────────────────────────────────────────── */
 "button.cancel" = "キャンセル";
@@ -171,15 +171,21 @@
 "settings.section.permissions" = "権限";
 "settings.accessibility.name" = "アクセシビリティ";
 "settings.accessibility.granted" = "アクセスが許可されています";
+"settings.accessibility.limited" = "制限あり — 選択したAppのみ許可されており、Keynote操作が拒否される場合があります";
+"accessibility.accessibility_limited" = "アクセシビリティ権限が選択したAppに限定されています";
 "settings.accessibility.needed" = "「Keynoteに配置」にはアクセスが必要です";
 "settings.accessibility.open_settings" = "設定を開く";
+"settings.accessibility.start_over" = "最初からやり直す";
+"alert.accessibility.reset_failed.title" = "アクセシビリティ権限を解除できませんでした";
+"alert.accessibility.reset_failed.body" = "macOSがKeyJigの権限のリセットを拒否しました。システム設定 \▸ プライバシーとセキュリティ \▸ アクセシビリティで変更してください。";
+"tooltip.settings.accessibility_start_over" = "KeyJigのアクセシビリティ権限を解除して再度要求します。システム設定から権限を削除できない場合に使用します。";
 "settings.accessibility.description" = "アクセシビリティアクセスを許可すると、KeyJigがSVGを直接Keynoteのスライドに配置できます。許可がない場合は、「Keynote用にコピー」を使用して手動で貼り付けてください。";
 "accessibility.accessibility_granted" = "アクセシビリティアクセスが許可されています";
 "accessibility.accessibility_needed" = "アクセシビリティアクセスが許可されていません";
 "accessibility.keynote_notice" = "Keynote操作にはアクセシビリティアクセスが必要です。";
 "error.keynote.accessibility_lapsed" = "KeyJigは現在Keynoteを制御できません。システム設定 ▸ プライバシーとセキュリティ で、KeyJigのアプリリストのKeynoteを「常に許可」に設定してから再度お試しください。";
 "accessibility.lapsed_notice" = "Keynoteを制御する許可が失効しました。「常に許可」に設定すると毎回聞かれません。";
-"tooltip.settings.accessibility_apps_open" = "システム設定を開いてKeyJigのKeynoteを「常に許可」に設定";
+"tooltip.settings.accessibility_apps_open" = "システム設定 ▸ アクセシビリティを開き、KeyJigのアプリ一覧でKeynoteを「常に許可」に設定します";
 "tooltip.settings.accessibility_open" = "システム設定を開いてKeyJigにアクセシビリティアクセスを許可する";
 "settings.section.integration" = "連携";
 "settings.external_deps" = "外部依存関係";

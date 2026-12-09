@@ -445,6 +445,28 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         return primaryWindowController?.appState
     }
 
+    /// Re-reads the Accessibility trust state into every AppState after the
+    /// grant has been changed out from under us (Settings ▸ Start Over).
+    ///
+    /// Clears `accessibilityLapsedForKeynote` everywhere too: that flag records
+    /// a past refusal, and once the grant is reset the refusal no longer
+    /// describes reality. Leaving it set would strand the banner on screen with
+    /// no way to dismiss it.
+    func refreshAccessibilityState() {
+        let trusted = AXIsProcessTrusted()
+        for state in allAppStates {
+            state.accessibilityGranted = trusted
+            state.accessibilityLapsedForKeynote = false
+        }
+    }
+
+    /// Every live AppState: one per window, plus the popover's independent one.
+    /// `activePopoverState` is deliberately not included — in mirror mode it is
+    /// a borrowed reference to a window's state, already covered here.
+    var allAppStates: [AppState] {
+        floatingWindows.map(\.appState) + [popoverAppState]
+    }
+
     // MARK: Actions
 
     /// Toggles the menubar popover open or closed.

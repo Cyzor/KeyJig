@@ -46,10 +46,10 @@
 "status.copied_pdf" = "¡PDF copiado al portapapeles!";
 "status.pdf_render_failed" = "No se pudo generar el PDF a partir del contenido actual.";
 "status.keynote.sending" = "Insertando en Keynote…";
-"status.keynote.success" = "Insertado en Keynote — selecciona el objeto y usa Formato ▸ Formas y líneas ▸ Separar.";
+"status.keynote.success" = "Insertado en Keynote — ahora Formato ▸ Formas y líneas ▸ Separar.";
 "status.keynote.pulling" = "Convirtiendo desde Keynote…";
 "status.keynote.pulled" = "Extraído de Keynote — arrastra la vista previa o copia el PDF.";
-"instruction.break_apart" = "Una vez en Keynote, selecciona el objeto y elige Formato ▸ Formas y líneas ▸ Separar.";
+"instruction.break_apart" = "En Keynote, selecciónalo y elige Formato ▸ Formas y líneas ▸ Separar.";
 
 /* ── Buttons ────────────────────────────────────────────────────────── */
 "button.cancel" = "Cancelar";
@@ -171,15 +171,21 @@
 "settings.section.permissions" = "Permisos";
 "settings.accessibility.name" = "Accesibilidad";
 "settings.accessibility.granted" = "Acceso concedido";
+"settings.accessibility.limited" = "Limitado: solo para apps elegidas, por lo que las acciones de Keynote pueden fallar";
+"accessibility.accessibility_limited" = "El acceso de accesibilidad está limitado a apps elegidas";
 "settings.accessibility.needed" = "Acceso necesario para Insertar en Keynote";
 "settings.accessibility.open_settings" = "Abrir Ajustes";
+"settings.accessibility.start_over" = "Empezar de nuevo";
+"alert.accessibility.reset_failed.title" = "No se pudo borrar el acceso de accesibilidad";
+"alert.accessibility.reset_failed.body" = "macOS rechazó restablecer el acceso de KeyJig. Ábrelo en Ajustes del Sistema \▸ Privacidad y seguridad \▸ Accesibilidad y cámbialo allí.";
+"tooltip.settings.accessibility_start_over" = "Borra el acceso de accesibilidad de KeyJig y lo vuelve a solicitar. Útil cuando Ajustes del Sistema no permite quitar el acceso.";
 "settings.accessibility.description" = "El permiso de accesibilidad permite a KeyJig colocar SVGs directamente en las diapositivas de Keynote. Sin él, usa Copiar para Keynote y pega manualmente.";
 "accessibility.accessibility_granted" = "Permiso de accesibilidad concedido";
 "accessibility.accessibility_needed" = "Permiso de accesibilidad no concedido";
 "accessibility.keynote_notice" = "Se requiere acceso de accesibilidad para las interacciones con Keynote.";
 "error.keynote.accessibility_lapsed" = "KeyJig no tiene permiso para controlar Keynote en este momento. En Configuración del Sistema ▸ Privacidad y seguridad, define Keynote como “Siempre” en la lista de apps de KeyJig e inténtalo de nuevo.";
 "accessibility.lapsed_notice" = "El permiso para controlar Keynote ha caducado. Define Keynote como “Siempre” para que no se te vuelva a preguntar.";
-"tooltip.settings.accessibility_apps_open" = "Abrir Configuración del Sistema para definir Keynote como “Siempre” para KeyJig";
+"tooltip.settings.accessibility_apps_open" = "Abrir Ajustes del Sistema ▸ Accesibilidad; luego, en la lista de apps de KeyJig, definir Keynote como “Siempre”";
 "tooltip.settings.accessibility_open" = "Abrir Configuración del Sistema para conceder permiso de accesibilidad a KeyJig";
 "settings.section.integration" = "Integración";
 "settings.external_deps" = "Dependencias externas";

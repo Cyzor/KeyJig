@@ -68,12 +68,22 @@ let accessibilityIsPerTarget: Bool = {
     return (v.majorVersion, v.minorVersion) >= (27, 3)
 }()
 
-/// System Settings pane listing the per-app Accessibility grants, where the
-/// user can switch a target from "Ask First" to "Always". 27.3 added this
-/// anchor; `Privacy_Accessibility` (used elsewhere for the top-level pane)
-/// still resolves on both older and newer systems.
+/// System Settings destination for granting Accessibility.
+///
+/// This is `Privacy_Accessibility` on every version, including 27.3+. The
+/// per-app list that 27.3 added — where a target is switched from "Ask First"
+/// to "Always" — **cannot be linked to**: it is presented as a *sheet* from
+/// this page (`AccessibilityDestinationsSheet` in SecurityPrivacyExtension),
+/// not as a page of its own. `Privacy_AccessibilityApps` exists as a string in
+/// that binary and is tempting, but no extension page is registered for it
+/// (the Info.plist declares only `privacy-accessibility`), so System Settings
+/// silently falls back to this same pane — the URL "works" while going
+/// nowhere, which is worse than not trying. Verified on 27.3 RC.
+///
+/// So: send the user here, and have the UI text tell them to open the app list
+/// and choose "Always". A link can't do that last step for them.
 let accessibilityAppsSettingsURL = URL(
-    string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AccessibilityApps")!
+    string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!
 
 // MARK: - Keynote identity
 

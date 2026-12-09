@@ -47,10 +47,10 @@
 "status.copied_pdf" = "PDF in Zwischenablage kopiert!";
 "status.pdf_render_failed" = "PDF konnte nicht aus dem aktuellen Inhalt gerendert werden.";
 "status.keynote.sending" = "Wird in Keynote eingefügt…";
-"status.keynote.success" = "In Keynote eingefügt – Objekt auswählen und Format ▸ Formen und Linien ▸ Aufteilen wählen.";
+"status.keynote.success" = "In Keynote eingefügt – jetzt Format ▸ Formen und Linien ▸ Aufteilen.";
 "status.keynote.pulling" = "Wird aus Keynote konvertiert…";
 "status.keynote.pulled" = "Aus Keynote abgerufen – Vorschau ziehen oder das PDF kopieren.";
-"instruction.break_apart" = "Nach dem Einsetzen in Keynote das Objekt auswählen und Format ▸ Formen und Linien ▸ Aufteilen wählen.";
+"instruction.break_apart" = "In Keynote auswählen, dann Format ▸ Formen und Linien ▸ Aufteilen.";
 
 /* ── Buttons ────────────────────────────────────────────────────────── */
 "button.cancel" = "Abbrechen";
@@ -172,15 +172,21 @@
 "settings.section.permissions" = "Berechtigungen";
 "settings.accessibility.name" = "Bedienungshilfen";
 "settings.accessibility.granted" = "Zugriff erlaubt";
+"settings.accessibility.limited" = "Eingeschränkt – nur für ausgewählte Apps erlaubt, Keynote-Aktionen können scheitern";
+"accessibility.accessibility_limited" = "Bedienungshilfen-Zugriff ist auf ausgewählte Apps beschränkt";
 "settings.accessibility.needed" = "Zugriff erforderlich für \"In Keynote einfügen\"";
 "settings.accessibility.open_settings" = "Einstellungen öffnen";
+"settings.accessibility.start_over" = "Neu beginnen";
+"alert.accessibility.reset_failed.title" = "Bedienungshilfen-Zugriff konnte nicht zurückgesetzt werden";
+"alert.accessibility.reset_failed.body" = "macOS hat das Zurücksetzen des Zugriffs von KeyJig abgelehnt. Bitte in den Systemeinstellungen \▸ Datenschutz & Sicherheit \▸ Bedienungshilfen ändern.";
+"tooltip.settings.accessibility_start_over" = "Setzt den Bedienungshilfen-Zugriff von KeyJig zurück und fragt erneut. Nützlich, wenn sich der Zugriff in den Systemeinstellungen nicht entfernen lässt.";
 "settings.accessibility.description" = "Bedienungshilfenzugriff ermöglicht KeyJig, SVGs direkt auf Keynote-Folien zu platzieren. Ohne ihn bitte \"Für Keynote kopieren\" verwenden und manuell einsetzen.";
 "accessibility.accessibility_granted" = "Bedienungshilfenzugriff erlaubt";
 "accessibility.accessibility_needed" = "Bedienungshilfenzugriff nicht erlaubt";
 "accessibility.keynote_notice" = "Für Keynote-Aktionen ist Bedienungshilfenzugriff erforderlich.";
 "error.keynote.accessibility_lapsed" = "KeyJig darf Keynote derzeit nicht steuern. Setze Keynote in den Systemeinstellungen ▸ Datenschutz & Sicherheit in der App-Liste von KeyJig auf „Immer“ und versuche es erneut.";
 "accessibility.lapsed_notice" = "Die Berechtigung zum Steuern von Keynote ist abgelaufen. Setze Keynote auf „Immer“, um nicht erneut gefragt zu werden.";
-"tooltip.settings.accessibility_apps_open" = "Systemeinstellungen öffnen, um Keynote für KeyJig auf „Immer“ zu setzen";
+"tooltip.settings.accessibility_apps_open" = "Systemeinstellungen ▸ Bedienungshilfen öffnen, dann in der App-Liste von KeyJig Keynote auf „Immer“ setzen";
 "tooltip.settings.accessibility_open" = "Systemeinstellungen öffnen, um KeyJig Bedienungshilfenzugriff zu gewähren";
 "settings.section.integration" = "Integration";
 "settings.external_deps" = "Externe Abhängigkeiten";

@@ -86,6 +86,18 @@ private let keynotePullQueue = DispatchQueue(
 /// held in reserve and only used if the export fails.
 ///
 /// Calls completion on the main thread.
+/// Set by the AX-paste tiers when macOS refuses the press for Keynote, and
+/// consumed by `pullFromKeynote` once the pull finishes. Both paste helpers run
+/// on `keynotePullQueue` inside a pull, so this needs no lock — it is only ever
+/// touched from that serial queue, and read after the tiers have run.
+///
+/// Why a flag rather than a return value: a refused paste is *not* a pull
+/// failure. The tier falls through to the export path and still produces a
+/// correct (if bounding-box-limited) result, so the user gets their vector and
+/// nothing surfaces as an error. Without this, the silent downgrade is
+/// invisible — the user sees a worse crop and no reason for it.
+private var axPasteRefusedDuringPull = false
+
 func pullFromKeynote(
     appState: AppState,
     wantSelection: Bool = false,
@@ -93,7 +105,23 @@ func pullFromKeynote(
     cancellationToken: PullCancellationToken? = nil,
     completion: @escaping (Result<URL, KeynotePullError>) -> Void
 ) {
+    // Every exit path runs through here, so a refused AX paste reaches the UI
+    // whichever tier the pull ended up finishing on — including the success
+    // paths, which is the whole point: the user got a result, just a degraded
+    // one, and that is precisely the case that was failing silently.
+    let reportCompletion = completion
+    let completion: (Result<URL, KeynotePullError>) -> Void = { result in
+        let refused = axPasteRefusedDuringPull
+        DispatchQueue.main.async {
+            if refused { appState.accessibilityLapsedForKeynote = true }
+            reportCompletion(result)
+        }
+    }
+
     keynotePullQueue.async { autoreleasepool {
+
+        // Fresh per pull — a refusal last time says nothing about this one.
+        axPasteRefusedDuringPull = false
 
         // Two distinct signals, read together on the main thread:
         //  • prevFrontApp — the user's real previous app, restored via
@@ -686,6 +714,7 @@ private func extractSelectionViaPaste(
     // still falls through to the export path, which needs no AX access.
     if case .notPermitted = pressMenuItemWithCmdChar("v", appPID: keynotePID) {
         log.error("paste tier: AX paste refused — Accessibility not in effect for Keynote; falling through to export")
+        axPasteRefusedDuringPull = true
     }
 
     // Poll for the pasted objects instead of a fixed sleep: returns as soon as
@@ -1365,6 +1394,7 @@ private func extractClipboardViaScratchDoc(keynotePID: pid_t,
     // See extractSelectionViaPaste for why the refusal is logged explicitly.
     if case .notPermitted = pressMenuItemWithCmdChar("v", appPID: keynotePID) {
         log.error("clipboard tier: AX paste refused — Accessibility not in effect for Keynote")
+        axPasteRefusedDuringPull = true
     }
 
     // Poll for the pasted objects instead of a fixed sleep: returns as soon as

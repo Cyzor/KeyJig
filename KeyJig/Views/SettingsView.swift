@@ -21,6 +21,63 @@ struct SettingsTooltips {
     static let accessibilityOpen = NSLocalizedString(
         "tooltip.settings.accessibility_open",
         comment: "Tooltip for the Open Settings button in the Accessibility row")
+
+    static let accessibilityStartOver = NSLocalizedString(
+        "tooltip.settings.accessibility_start_over",
+        comment: "Tooltip for the Start Over button that clears the per-app Accessibility grant")
+}
+
+/// Clears KeyJig's Accessibility grant and asks for it again.
+///
+/// On macOS 27.3+ a grant limited to chosen apps cannot be removed in System
+/// Settings — the `−` button stays dimmed — so without this the user has no
+/// route back to a clean prompt. `AccessibilityPerTarget` is reset before
+/// `Accessibility`: clearing the parent first can leave the per-target row
+/// behind. tccutil is case-sensitive on the bundle ID and reports success
+/// either way, so this uses Bundle.main's own identifier rather than a literal.
+private func resetAccessibilityGrant() {
+    guard let id = Bundle.main.bundleIdentifier else { return }
+    DispatchQueue.global(qos: .userInitiated).async {
+        // `AccessibilityPerTarget` first: clearing the parent grant first can
+        // leave the per-target row orphaned. tccutil exits non-zero when it
+        // actually failed (a bogus service name gives 70), so the status is
+        // worth keeping rather than firing blind.
+        var resetOK = true
+        for service in ["AccessibilityPerTarget", "Accessibility"] {
+            let reset = Process()
+            reset.executableURL = URL(fileURLWithPath: "/usr/bin/tccutil")
+            reset.arguments = ["reset", service, id]
+            do { try reset.run() } catch { resetOK = false; continue }
+            reset.waitUntilExit()
+            if reset.terminationStatus != 0 { resetOK = false }
+        }
+        DispatchQueue.main.async {
+            // Re-ask. macOS shows the consent alert only on an app's *first*
+            // ask, so after a reset this often displays nothing at all — which
+            // is why the button appeared to do nothing. Open System Settings
+            // unconditionally so the click always has a visible result.
+            //
+            // The alert only offers "Allow Until Tomorrow" anyway; "Always"
+            // lives in the app-list sheet, which has no URL of its own (see
+            // accessibilityAppsSettingsURL), so the user has to open it there.
+            AXIsProcessTrustedWithOptions(
+                ["AXTrustedCheckOptionPrompt": true] as NSDictionary)
+            AppDelegate.shared?.refreshAccessibilityState()
+            NSWorkspace.shared.open(accessibilitySettingsURL)
+
+            if !resetOK {
+                let alert = NSAlert()
+                alert.alertStyle = .warning
+                alert.messageText = NSLocalizedString(
+                    "alert.accessibility.reset_failed.title",
+                    comment: "Alert title when clearing the Accessibility grant failed")
+                alert.informativeText = NSLocalizedString(
+                    "alert.accessibility.reset_failed.body",
+                    comment: "Alert body when clearing the Accessibility grant failed")
+                alert.runModal()
+            }
+        }
+    }
 }
 
 // MARK: - Settings View
@@ -185,7 +242,19 @@ struct SettingsView: View {
                     .font(.headline)
 
                 HStack(spacing: 12) {
-                    if appState.accessibilityGranted {
+                    // Three states, not two. `AXIsProcessTrusted()` returns true
+                    // under a macOS 27.3 per-app grant even though the operation
+                    // is then refused, so a plain granted/not-granted row shows a
+                    // green check over a setup that doesn't actually work. The
+                    // middle state says so.
+                    if appState.accessibilityLapsedForKeynote {
+                        Image(systemName: "exclamationmark.circle.fill")
+                            .foregroundColor(.orange)
+                            .font(.title3)
+                            .accessibilityLabel(NSLocalizedString(
+                                "accessibility.accessibility_limited",
+                                comment: "VoiceOver label when Accessibility is granted but refused for Keynote"))
+                    } else if appState.accessibilityGranted {
                         Image(systemName: "checkmark.circle.fill")
                             .foregroundColor(.green)
                             .font(.title3)
@@ -207,7 +276,11 @@ struct SettingsView: View {
                             comment: "Accessibility permission row label"))
                             .font(.body)
                             .fontWeight(.semibold)
-                        Text(appState.accessibilityGranted
+                        Text(appState.accessibilityLapsedForKeynote
+                            ? NSLocalizedString(
+                                "settings.accessibility.limited",
+                                comment: "Status when Accessibility is granted but refused for Keynote")
+                            : appState.accessibilityGranted
                             ? NSLocalizedString(
                                 "settings.accessibility.granted",
                                 comment: "Status when Accessibility permission is granted")
@@ -219,6 +292,28 @@ struct SettingsView: View {
                     }
 
                     Spacer()
+
+                    // macOS 27.3+ only: a grant limited to chosen apps cannot be
+                    // removed in System Settings (its − stays dimmed), so the
+                    // user has no way back to a clean prompt without this.
+                    //
+                    // Shown only when access is actually insufficient — either
+                    // untrusted outright, or trusted-but-refused for Keynote
+                    // (the per-target case). This button *revokes* a grant, so
+                    // offering it beside a working setup invites the user to
+                    // destroy a good configuration to fix a problem they
+                    // don't have.
+                    if accessibilityIsPerTarget
+                        && (!appState.accessibilityGranted
+                            || appState.accessibilityLapsedForKeynote) {
+                        Button(NSLocalizedString(
+                            "settings.accessibility.start_over",
+                            comment: "Button that clears the per-app Accessibility grant and asks again")) {
+                            resetAccessibilityGrant()
+                        }
+                        .font(.caption)
+                        .help(SettingsTooltips.accessibilityStartOver)
+                    }
 
                     Button(NSLocalizedString(
                         "settings.accessibility.open_settings",
