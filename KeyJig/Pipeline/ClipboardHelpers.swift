@@ -171,16 +171,19 @@ func clipboardHasConvertibleVectorData() -> Bool {
 
 // MARK: - Clipboard Write Operations
 
-/// Writes svgData to a freshly-named temp file, places its URL on the
-/// pasteboard, and returns the written URL so callers can store it on
-/// AppState.bridgeFileURL for the proxy icon.
+/// Writes svgData to a freshly-named temp file and places its URL on the
+/// pasteboard, returning the written URL.
+///
+/// Takes the origin path rather than an AppState so this file stays free of
+/// the app's object graph and can be compiled into the unit-test target —
+/// see the AppState overload below, which is the form call sites use.
 @discardableResult
-func svgToClipboard(svgData: String, appState: AppState? = nil) -> URL? {
+func svgToClipboard(svgData: String, originPath: String? = nil) -> URL? {
     guard svgData.utf8.count <= maxSVGBytes else {
         log.error("SVG size (\(svgData.utf8.count, privacy: .public)) exceeds limit of \(maxSVGBytes, privacy: .public) bytes")
         return nil
     }
-    let tempFile = makeTempSVGURL(svg: svgData, originPath: appState?.svgURL)
+    let tempFile = makeTempSVGURL(svg: svgData, originPath: originPath)
     do {
         try svgData.write(to: tempFile, atomically: true, encoding: .utf8)
         // Hardened permissions: owner read/write only (0600)
@@ -191,7 +194,6 @@ func svgToClipboard(svgData: String, appState: AppState? = nil) -> URL? {
         let pasteboard = NSPasteboard.general
         pasteboard.clearContents()
         pasteboard.writeObjects([tempFile as NSURL])
-        appState?.bridgeFileURL = tempFile
         return tempFile
     } catch {
         log.error("error writing temp SVG: \(error.localizedDescription, privacy: .public)")
