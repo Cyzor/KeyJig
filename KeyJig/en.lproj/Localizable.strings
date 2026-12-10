@@ -81,15 +81,15 @@
 /* ── Keynote pull hints ─────────────────────────────────────────────── */
 "undo.clear" = "Clear";
 "hint.keynote.clipboard_ready" = "Selection copied — ready for best-quality extraction";
-"hint.keynote.clipboard_not_ready" = "Copy selected objects from the Keynote canvas (⌘C) for best-quality extraction";
-"hint.pdf_done" = "Drag the preview to Affinity, Illustrator, Figma, or any app that accepts PDF.";
+"hint.keynote.clipboard_not_ready" = "Copy objects in Keynote (⌘C) for best quality.";
+"hint.pdf_done" = "Drag the preview to any app that accepts PDF.";
 
 /* ── Footer ─────────────────────────────────────────────────────────── */
 "footer.build_date" = "App Build Date: %@";
 
 /* ── Empty state ────────────────────────────────────────────────────── */
 "empty_state.title" = "No Graphic Loaded";
-"empty_state.body" = "Drop an SVG or PDF here or copy artwork to the clipboard and reactivate KeyJig.";
+"empty_state.body" = "Drop an SVG or PDF, or copy artwork and reactivate KeyJig.";
 
 /* ── File dialog ────────────────────────────────────────────────────── */
 "file_dialog.title" = "Choose a vector file";
@@ -172,20 +172,20 @@
 "settings.section.permissions" = "Permissions";
 "settings.accessibility.name" = "Accessibility";
 "settings.accessibility.granted" = "Access granted";
-"settings.accessibility.limited" = "Limited — allowed for chosen apps only, so Keynote actions may be refused";
-"accessibility.accessibility_limited" = "Accessibility access is limited to chosen apps";
-"settings.accessibility.needed" = "Access required for Keynote actions";
+"settings.accessibility.limited" = "Limited to chosen apps";
+"accessibility.accessibility_limited" = "Accessibility is limited to chosen apps";
+"settings.accessibility.needed" = "Required for Keynote actions";
 "settings.accessibility.open_settings" = "Open Settings";
 "settings.accessibility.start_over" = "Start Over";
 "alert.accessibility.reset_failed.title" = "Couldn't clear accessibility access";
 "alert.accessibility.reset_failed.body" = "macOS refused to reset KeyJig's accessibility access. Open System Settings \▸ Privacy & Security \▸ Accessibility and change it there.";
 "tooltip.settings.accessibility_start_over" = "Clears KeyJig's accessibility access and asks again. Use this when System Settings won't let you remove the existing access.";
-"settings.accessibility.description" = "Lets KeyJig place SVGs straight onto Keynote slides. Without it, use Copy for Keynote.";
+"settings.accessibility.description" = "Places SVGs on Keynote slides. Otherwise use Copy for Keynote.";
 "accessibility.accessibility_granted" = "Accessibility permission granted";
 "accessibility.accessibility_needed" = "Accessibility permission not granted";
-"accessibility.keynote_notice" = "Keynote interaction requires Accessibility permission approval.";
+"accessibility.keynote_notice" = "Keynote actions need Accessibility access.";
 "error.keynote.accessibility_lapsed" = "KeyJig isn’t allowed to control Keynote right now. In System Settings ▸ Privacy & Security, set Keynote to “Always” in KeyJig’s app list, then try again.";
-"accessibility.lapsed_notice" = "Permission to control Keynote has lapsed. Set Keynote to “Always” to stop being asked.";
+"accessibility.lapsed_notice" = "Permission to control Keynote has lapsed.";
 "tooltip.settings.accessibility_apps_open" = "Open System Settings ▸ Accessibility, then open KeyJig's app list and set Keynote to “Always”";
 "tooltip.settings.accessibility_open" = "Open System Settings to grant KeyJig Accessibility permission";
 "settings.section.integration" = "Integration";
@@ -199,7 +199,7 @@
 "accessibility.inkscape_installed" = "Inkscape installed";
 "accessibility.inkscape_missing" = "Inkscape not installed";
 "settings.inkscape.download" = "Download";
-"settings.inkscape.description" = "This utility relies on the open-source graphics application Inkscape for some conversions.";
+"settings.inkscape.description" = "Used for some PDF conversions.";
 "settings.inkscape.details_label" = "Details:";
 "settings.inkscape.installation_title" = "Inkscape Installation";
 "settings.inkscape.done" = "Done";
@@ -219,9 +219,9 @@
 "accessibility.mutool_missing" = "MuPDF not installed";
 "settings.automation.name" = "Automation";
 "settings.automation.denied" = "Keynote access revoked";
-"settings.automation.description" = "Needed to control Keynote. Re-grant it in System Settings ▸ Privacy & Security ▸ Automation.";
+"settings.automation.description" = "Needed to control Keynote.";
 "tooltip.settings.automation_open" = "Open System Settings to re-grant KeyJig Automation access for Keynote";
-"accessibility.automation_notice" = "Keynote interaction requires Automation permission.";
+"accessibility.automation_notice" = "Keynote actions need Automation access.";
 "accessibility.automation_denied" = "Automation permission for Keynote is denied";
 "accessibility.stalled_notice" = "Keynote isn't responding — this can happen if Automation permission was reset (e.g. after a macOS update). Check Settings, or log out and back in.";
 "settings.section.appearance" = "Appearance";

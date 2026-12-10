@@ -80,15 +80,15 @@
 /* ── Keynote pull hints ─────────────────────────────────────────────── */
 "undo.clear" = "削除";
 "hint.keynote.clipboard_ready" = "選択範囲をコピー済み — 最高品質で変換できます";
-"hint.keynote.clipboard_not_ready" = "Keynoteのキャンバスでオブジェクトを選択してコピー（⌘C）すると、最高品質で変換できます";
-"hint.pdf_done" = "プレビューをAffinity・Illustrator・Figmaなど、PDFを受け付けるアプリにドラッグしてください。";
+"hint.keynote.clipboard_not_ready" = "Keynoteで⌘Cするとより高品質です。";
+"hint.pdf_done" = "プレビューをPDF対応のAppにドラッグ。";
 
 /* ── Footer ─────────────────────────────────────────────────────────── */
 "footer.build_date" = "ビルド日: %@";
 
 /* ── Empty state ────────────────────────────────────────────────────── */
 "empty_state.title" = "SVG未読み込み";
-"empty_state.body" = "SVGまたはPDFをここにドロップするか、アートワークをクリップボードにコピーしてKeyJigを再アクティブにしてください。";
+"empty_state.body" = "SVGかPDFをドロップ、またはコピーしてKeyJigを再表示。";
 
 /* ── File dialog ────────────────────────────────────────────────────── */
 "file_dialog.title" = "ベクターファイルを選択";
@@ -171,20 +171,20 @@
 "settings.section.permissions" = "権限";
 "settings.accessibility.name" = "アクセシビリティ";
 "settings.accessibility.granted" = "アクセスが許可されています";
-"settings.accessibility.limited" = "制限あり — 選択したAppのみ許可されており、Keynote操作が拒否される場合があります";
-"accessibility.accessibility_limited" = "アクセシビリティ権限が選択したAppに限定されています";
-"settings.accessibility.needed" = "「Keynoteに配置」にはアクセスが必要です";
+"settings.accessibility.limited" = "選択したAppのみに制限";
+"accessibility.accessibility_limited" = "アクセシビリティは選択したAppのみ";
+"settings.accessibility.needed" = "Keynote操作に必要です";
 "settings.accessibility.open_settings" = "設定を開く";
 "settings.accessibility.start_over" = "最初からやり直す";
 "alert.accessibility.reset_failed.title" = "アクセシビリティ権限を解除できませんでした";
 "alert.accessibility.reset_failed.body" = "macOSがKeyJigの権限のリセットを拒否しました。システム設定 \▸ プライバシーとセキュリティ \▸ アクセシビリティで変更してください。";
 "tooltip.settings.accessibility_start_over" = "KeyJigのアクセシビリティ権限を解除して再度要求します。システム設定から権限を削除できない場合に使用します。";
-"settings.accessibility.description" = "SVGを直接Keynoteのスライドに配置できます。許可がない場合は「Keynote用にコピー」を使用してください。";
+"settings.accessibility.description" = "SVGをKeynoteのスライドに配置。無い場合は「Keynote用にコピー」。";
 "accessibility.accessibility_granted" = "アクセシビリティアクセスが許可されています";
 "accessibility.accessibility_needed" = "アクセシビリティアクセスが許可されていません";
-"accessibility.keynote_notice" = "Keynote操作にはアクセシビリティアクセスが必要です。";
+"accessibility.keynote_notice" = "Keynote操作にはアクセシビリティが必要です。";
 "error.keynote.accessibility_lapsed" = "KeyJigは現在Keynoteを制御できません。システム設定 ▸ プライバシーとセキュリティ で、KeyJigのアプリリストのKeynoteを「常に許可」に設定してから再度お試しください。";
-"accessibility.lapsed_notice" = "Keynoteを制御する許可が失効しました。「常に許可」に設定すると毎回聞かれません。";
+"accessibility.lapsed_notice" = "Keynoteを制御する権限が失効しました。";
 "tooltip.settings.accessibility_apps_open" = "システム設定 ▸ アクセシビリティを開き、KeyJigのアプリ一覧でKeynoteを「常に許可」に設定します";
 "tooltip.settings.accessibility_open" = "システム設定を開いてKeyJigにアクセシビリティアクセスを許可する";
 "settings.section.integration" = "連携";
@@ -198,7 +198,7 @@
 "accessibility.inkscape_installed" = "Inkscape はインストール済み";
 "accessibility.inkscape_missing" = "Inkscape は未インストール";
 "settings.inkscape.download" = "ダウンロード";
-"settings.inkscape.description" = "このアプリは一部の変換にオープンソースのグラフィックアプリケーション Inkscape を使用します。";
+"settings.inkscape.description" = "一部のPDF変換に使用します。";
 "settings.inkscape.details_label" = "詳細:";
 "settings.inkscape.installation_title" = "Inkscape インストール";
 "settings.inkscape.done" = "完了";
@@ -218,9 +218,9 @@
 "accessibility.mutool_missing" = "MuPDFは未インストール";
 "settings.automation.name" = "オートメーション";
 "settings.automation.denied" = "Keynoteのアクセスが取り消されました";
-"settings.automation.description" = "Keynoteの操作に必要です。システム設定 ▸ プライバシーとセキュリティ ▸ オートメーションで再許可してください。";
+"settings.automation.description" = "Keynoteの制御に必要です。";
 "tooltip.settings.automation_open" = "システム設定を開き、KeyJigのKeynoteへのオートメーションアクセスを再許可する";
-"accessibility.automation_notice" = "Keynoteの操作にはオートメーション権限が必要です。";
+"accessibility.automation_notice" = "Keynote操作にはオートメーションが必要です。";
 "accessibility.automation_denied" = "Keynoteへのオートメーション権限が拒否されています";
 "accessibility.stalled_notice" = "Keynoteが応答していません。macOSのアップデート後などにオートメーション権限がリセットされた可能性があります。設定を確認するか、一度ログアウトしてログインし直してください。";
 "settings.section.appearance" = "表示";
