@@ -864,11 +864,21 @@ struct ContentView: View {
                             // "document.*" symbol names need SF Symbols 6 (macOS 15);
                             // "doc.*" works back to the 11.5 deployment target.
                             Image(systemName: "doc.badge.ellipsis")
-                                .font(.system(size: 20))
-                                .padding(.leading, 4)
+                                .font(.body)
+                                .imageScale(.large)
+                                .padding(.leading, 6)
                         }
                         .padding(.vertical, 6)
                     }
+                    // Height must sit on the Button, not inside its label.
+                    // Applied to the label it inflates the button's reported
+                    // frame without the VStack reserving the space: measured on
+                    // macOS 13, three 38pt buttons laid out only 28pt apart,
+                    // overlapping, with the surplus clipped — so the symbols
+                    // stayed jammed against the edges no matter what padding
+                    // or imageScale the label carried. Out here the stack
+                    // allocates the row (46pt apart, measured).
+                    .frame(maxWidth: .infinity, minHeight: 38)
                     .help(Tooltips.pullFromKeynote)
                     .keyboardShortcut("r", modifiers: .command)
                     .disabled(isConverting || isPulling || !appState.keynoteRunning || appState.keynoteAutomationGranted == false)
@@ -886,10 +896,13 @@ struct ContentView: View {
                                     showShortcut: !isPopoverContext)
                             } icon: {
                                 Image(systemName: "rectangle.dashed")
-                                    .font(.system(size: 20))
+                                    .font(.body)
+                                    .imageScale(.large)
+                                    .padding(.leading, 6)
                             }
                             .padding(.vertical, 6)
                         }
+                        .frame(maxWidth: .infinity, minHeight: 38)
                         .help(Tooltips.importSelectionFromKeynote)
                         .keyboardShortcut("e", modifiers: .command)
                         .disabled(isConverting || isPulling || !appState.keynoteRunning || !appState.keynoteClipboardReady || appState.keynoteAutomationGranted == false || !appState.accessibilityGranted)
@@ -936,11 +949,13 @@ struct ContentView: View {
                             showShortcut: !isPopoverContext)
                     } icon: {
                         Image(systemName: "arrow.down.square.fill")
-                            .font(.system(size: 20))
-                            .padding(.leading, 2)
+                            .font(.body)
+                            .imageScale(.large)
+                            .padding(.leading, 6)
                     }
                     .padding(.vertical, 6)
                 }
+                .frame(maxWidth: .infinity, minHeight: 38)
                 .help(Tooltips.placeInKeynote)
                 .keyboardShortcut("d", modifiers: .command)
                 .disabled(appState.svgString.isEmpty || isConverting || isSending || !appState.accessibilityGranted)
