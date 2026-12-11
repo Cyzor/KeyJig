@@ -199,6 +199,53 @@ final class SVGProcessingTests: XCTestCase {
         XCTAssertTrue(out.contains("<rect/>"), "sibling content must survive")
     }
 
+    // MARK: - Keynote version horizon
+
+    /// The whole point is to flag a *newer* major, so this is the case that
+    /// must hold when the next iWork release lands.
+    func testVersionsNewerThanVerifiedAreFlagged() {
+        XCTAssertTrue(isUntestedKeynoteVersion("16"))
+        XCTAssertTrue(isUntestedKeynoteVersion("16.0"))
+        XCTAssertTrue(isUntestedKeynoteVersion("16.0.1"))
+        XCTAssertTrue(isUntestedKeynoteVersion("27.1"))
+    }
+
+    /// A false positive is worse than a false negative here: tagging a Keynote
+    /// we *have* verified sends triage down the wrong path.
+    func testVerifiedAndOlderVersionsAreNotFlagged() {
+        XCTAssertFalse(isUntestedKeynoteVersion("15"))
+        XCTAssertFalse(isUntestedKeynoteVersion("15.3.1"))
+        XCTAssertFalse(isUntestedKeynoteVersion("15.99.99"),
+                       "a minor bump within a verified major is not a new release to flag")
+        XCTAssertFalse(isUntestedKeynoteVersion("14.5"))
+        XCTAssertFalse(isUntestedKeynoteVersion("13.1"))
+    }
+
+    /// nil means Keynote isn't installed or its plist was unreadable — neither
+    /// is evidence of a new version, and `keynoteVersionString` returns nil for
+    /// both. Flagging it would tag every run on a machine without Keynote.
+    func testUnknownVersionIsNotFlagged() {
+        XCTAssertFalse(isUntestedKeynoteVersion(nil))
+    }
+
+    /// Garbage must not read as "newer". The version comes from Keynote's
+    /// Info.plist, so this is defensive rather than observed.
+    func testUnparseableVersionIsNotFlagged() {
+        XCTAssertFalse(isUntestedKeynoteVersion(""))
+        XCTAssertFalse(isUntestedKeynoteVersion("beta"))
+        XCTAssertFalse(isUntestedKeynoteVersion("v16"),
+                       "a non-numeric leading component must not be read as a major")
+        XCTAssertFalse(isUntestedKeynoteVersion(".16"))
+    }
+
+    /// Pins the horizon against an accidental edit: bumping it is a deliberate
+    /// act that follows verifying a new Keynote, and it should take this test
+    /// with it. 15.3.1 is the newest version exercised (see CLAUDE.md).
+    func testHorizonMatchesTheNewestVerifiedKeynote() {
+        XCTAssertEqual(lastVerifiedKeynoteMajor, 15,
+                       "bump this only when a newer Keynote major has actually been verified")
+    }
+
     // MARK: - Responsive wrapping
 
     func testResponsiveWrapSynthesizesViewBoxAndStripsInlineSize() {

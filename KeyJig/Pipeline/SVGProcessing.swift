@@ -12,6 +12,51 @@ import PDFKit
 /// tests don't depend on the clipboard layer.)
 let maxSVGBytes = 50 * 1024 * 1024
 
+// MARK: - Keynote version horizon
+
+/// Newest Keynote major version this app has actually been exercised against.
+/// Bump it when a new major is verified with the §6.4 smoke checklist (which
+/// bundle IDs are installed, the dictionary probe, then push / full-slide pull
+/// / selection pull / focus restore).
+///
+/// This is a *reporting* horizon, not a gate. The real capability floor is
+/// Keynote 13.1 for SVG import (`keynoteSupportsSVGImport`); upward the
+/// pipeline is deliberately open-ended, because the house rule is to
+/// feature-detect scripting drift (try + fallback) rather than version-check.
+let lastVerifiedKeynoteMajor = 15
+
+/// True when `version` is a Keynote major newer than anything we've verified.
+///
+/// Exists to turn silent risk into a triage signal: each iWork release is this
+/// app's biggest existential risk, since the pull pipeline leans on the
+/// *undocumented* `selection` property and on Keynote's AX menu geometry. When
+/// a report arrives from an unverified Keynote, the log should say so rather
+/// than leaving it to be inferred from a version string.
+///
+/// Deliberately log-only — no banner, no gate. Keynote 15 proved the breakage
+/// can come from app *identity* (a new bundle ID) with the scripting dictionary
+/// fully intact, so "newer than verified" predicts nothing about whether
+/// anything is actually broken. Warning the user on every push to a Keynote
+/// that works fine would be noise.
+///
+/// Unknown or unparseable versions are *not* flagged: `keynoteVersionString`
+/// returns nil when Keynote isn't installed or its plist is unreadable, and
+/// neither is evidence of a new release.
+///
+/// (Lives here rather than beside the version gate in KeynoteIntegration.swift
+/// so it can be unit-tested directly — that file imports AppState and drags in
+/// the whole app graph, which the standalone test bundle can't compile. Same
+/// reasoning as `maxSVGBytes` above.)
+func isUntestedKeynoteVersion(_ version: String?) -> Bool {
+    guard let version else { return false }
+    // Take the leading component by prefix rather than `split(separator: ".")`:
+    // split discards empty components, so ".16" would yield "16" and report a
+    // malformed string as major 16 — a false "untested" on every call.
+    let leading = version.prefix { $0.isNumber }
+    guard !leading.isEmpty, let major = Int(leading) else { return false }
+    return major > lastVerifiedKeynoteMajor
+}
+
 // MARK: - File-type detection by content
 
 /// Identifies a vector file's format by examining content rather than extension.

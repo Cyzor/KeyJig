@@ -225,6 +225,18 @@ func keynoteVersionString(preferring preferred: NSRunningApplication? = nil) -> 
     return bundle.infoDictionary?["CFBundleShortVersionString"] as? String
 }
 
+/// Keynote's version for the log line, tagged when it is newer than anything
+/// we've verified (see `isUntestedKeynoteVersion`).
+///
+/// Both pipelines log version + bundle ID so reports are triageable; this is
+/// the one place that decides how that value reads, so push and pull can't
+/// drift apart. Safe to interpolate with `privacy: .public` — the value comes
+/// from Keynote's own Info.plist, never from user content.
+func keynoteVersionLogString(preferring preferred: NSRunningApplication? = nil) -> String {
+    guard let version = keynoteVersionString(preferring: preferred) else { return "unknown" }
+    return isUntestedKeynoteVersion(version) ? "\(version) (untested)" : version
+}
+
 /// Keynote gained SVG import in 13.1 (June 2023 iWork update); the push
 /// pipeline pastes an SVG file URL, so anything older silently produces
 /// nothing on the slide. Unknown versions pass — feature absence will
@@ -278,7 +290,7 @@ func sendSVGToKeynote(
     // 2b. Version gate: SVG paste needs Keynote ≥ 13.1. Logged either way so
     //     reports from untested versions are triageable.
     let keynoteVersion = keynoteVersionString(preferring: keynoteApp)
-    log.info("push: Keynote \(keynoteVersion ?? "unknown", privacy: .public) (\(targetBundleID, privacy: .public))")
+    log.info("push: Keynote \(keynoteVersionLogString(preferring: keynoteApp), privacy: .public) (\(targetBundleID, privacy: .public))")
     if !keynoteSupportsSVGImport(keynoteVersion) {
         completion(.keynoteTooOld(keynoteVersion ?? "?"))
         return

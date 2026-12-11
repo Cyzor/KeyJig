@@ -157,9 +157,9 @@ func pullFromKeynote(
             return
         }
 
-        // Log the Keynote version once per pull so reports from untested
-        // versions are triageable (only 14.5 has been exercised in anger).
-        log.info("pull: Keynote \(keynoteVersionString(preferring: keynoteApp) ?? "unknown", privacy: .public) (\(keynoteID, privacy: .public))")
+        // Log the Keynote version once per pull so reports are triageable;
+        // tagged "(untested)" past `lastVerifiedKeynoteMajor`.
+        log.info("pull: Keynote \(keynoteVersionLogString(preferring: keynoteApp), privacy: .public) (\(keynoteID, privacy: .public))")
 
         // Unhide Keynote if it is hidden — a hidden app silently ignores
         // AppleScript export calls, causing the pull to stall indefinitely.
@@ -1283,7 +1283,7 @@ func triggerKeynoteClipboard(appState: AppState, setStatus: @escaping (String) -
             return
         }
         let keynoteID = keynoteApp.bundleIdentifier ?? keynoteBundleIDs[0]
-        log.info("clipboard pull: Keynote \(keynoteVersionString(preferring: keynoteApp) ?? "unknown", privacy: .public) (\(keynoteID, privacy: .public))")
+        log.info("clipboard pull: Keynote \(keynoteVersionLogString(preferring: keynoteApp), privacy: .public) (\(keynoteID, privacy: .public))")
         if keynoteApp.isHidden {
             keynoteApp.unhide()
             Thread.sleep(forTimeInterval: 0.3)
