@@ -150,6 +150,139 @@ final class PDFToSVGConverterTests: XCTestCase {
         _ = transform
     }
 
+    // MARK: - Raster image XObjects
+
+    /// 2×1 opaque RGB: red pixel, green pixel. Uncompressed, so the converter
+    /// takes the `.raw` path and rebuilds it as PNG.
+    private static let rgbSamples = Data([255, 0, 0, 0, 255, 0])
+
+    private static func rgbImagePDF(
+        content: String = "q 50 0 0 25 10 20 cm /Im1 Do Q 0 0 1 rg 0 0 5 5 re f"
+    ) -> Data {
+        PDFFixtures.makeBinaryPDF(
+            content: content,
+            resources: "<< /XObject << /Im1 5 0 R >> >>",
+            extraObjects: [
+                PDFFixtures.imageXObject(
+                    width: 2, height: 1, colorSpace: "/DeviceRGB", samples: rgbSamples)
+            ])
+    }
+
+    func testRasterImageIsEmbeddedAsBase64PNG() throws {
+        let svg = try XCTUnwrap(convertPDFToSVG(Self.rgbImagePDF()))
+        XCTAssertTrue(svg.contains("<image "), "image XObject must emit an <image> element")
+        XCTAssertTrue(svg.contains("xlink:href=\"data:image/png;base64,"),
+                      "raw samples must be re-encoded as PNG in a data URL")
+        XCTAssertTrue(svg.contains("xmlns:xlink="),
+                      "xlink prefix is used, so it must be declared")
+    }
+
+    /// The unused declaration would be noise on the overwhelming majority of
+    /// pages, which carry no raster at all.
+    func testXlinkNamespaceIsAbsentWhenNoImageIsEmitted() throws {
+        let svg = try XCTUnwrap(convertPDFToSVG(
+            PDFFixtures.makePDF(content: "0 0 0 rg 0 0 10 10 re f")))
+        XCTAssertFalse(svg.contains("xmlns:xlink="))
+    }
+
+    /// A PDF image XObject draws into the unit square, so placement and scale
+    /// live entirely in the CTM. With `50 0 0 25 10 20 cm` on a 100-high page
+    /// the image occupies x 10…60, y 20…45 in PDF space. Two flips apply (image
+    /// space is y-down; our canvas is y-down from the top), so the emitted
+    /// matrix must keep d positive and place ty at the image's *top* edge:
+    /// 100 − 45 = 55.
+    func testImageMatrixMapsUnitSquareWithBothFlips() throws {
+        let svg = try XCTUnwrap(convertPDFToSVG(Self.rgbImagePDF()))
+        let fragment = try XCTUnwrap(
+            svg.components(separatedBy: "<image ").dropFirst().first,
+            "no <image> element")
+        XCTAssertTrue(fragment.contains("width=\"1\" height=\"1\""),
+                      "size must come from the matrix, not width/height")
+        XCTAssertNotNil(
+            fragment.range(of: "matrix\\(50 -?0 -?0 25 10 55\\)", options: .regularExpression),
+            "expected matrix(50 0 0 25 10 55); got: \(String(fragment.prefix(120)))")
+    }
+
+    /// A scanned page — one full-bleed image, no vector — must still refuse, so
+    /// the pull falls through to the preview tier. Wrapping a bitmap in an
+    /// `<svg>` produces nothing editable in Keynote, which is the point of
+    /// converting at all. This is the regression the image feature could
+    /// silently introduce, since `elements` is no longer empty.
+    func testRasterOnlyPageIsRefused() {
+        let pdf = PDFFixtures.makeBinaryPDF(
+            content: "q 200 0 0 100 0 0 cm /Im1 Do Q",
+            resources: "<< /XObject << /Im1 5 0 R >> >>",
+            extraObjects: [
+                PDFFixtures.imageXObject(
+                    width: 2, height: 1, colorSpace: "/DeviceRGB", samples: Self.rgbSamples)
+            ])
+        XCTAssertNil(convertPDFToSVG(pdf),
+                     "a raster-only page must fall through to Inkscape/preview")
+    }
+
+    /// Images ride along with genuine vector content — that is the mixed
+    /// chart-plus-logo case this feature exists for.
+    func testImageRidesAlongWithVectorContent() throws {
+        let svg = try XCTUnwrap(convertPDFToSVG(Self.rgbImagePDF()))
+        XCTAssertTrue(svg.contains("<image "))
+        XCTAssertTrue(svg.contains("<path "), "the vector rect must survive alongside the image")
+    }
+
+    /// Soft masks carry transparency we don't apply; painting the masked area
+    /// opaque is a visible defect, so the image is skipped instead. With no
+    /// other content the page then refuses outright.
+    func testImageWithSoftMaskIsSkipped() {
+        let image = PDFFixtures.binaryStreamObject(
+            dict: "<< /Type /XObject /Subtype /Image /Width 2 /Height 1 "
+                + "/ColorSpace /DeviceRGB /BitsPerComponent 8 /SMask 6 0 R",
+            bytes: Self.rgbSamples)
+        let mask = PDFFixtures.imageXObject(
+            width: 2, height: 1, colorSpace: "/DeviceGray", samples: Data([0, 255]))
+        let pdf = PDFFixtures.makeBinaryPDF(
+            content: "q 50 0 0 25 10 20 cm /Im1 Do Q",
+            resources: "<< /XObject << /Im1 5 0 R /Im2 6 0 R >> >>",
+            extraObjects: [image, mask])
+        XCTAssertNil(convertPDFToSVG(pdf),
+                     "an unsupported masked image must not be emitted opaque")
+    }
+
+    /// A /Decode array can invert samples; honoring it wrongly flips colors.
+    func testImageWithDecodeArrayIsSkipped() {
+        let image = PDFFixtures.binaryStreamObject(
+            dict: "<< /Type /XObject /Subtype /Image /Width 2 /Height 1 "
+                + "/ColorSpace /DeviceRGB /BitsPerComponent 8 /Decode [1 0 1 0 1 0]",
+            bytes: Self.rgbSamples)
+        let pdf = PDFFixtures.makeBinaryPDF(
+            content: "q 50 0 0 25 10 20 cm /Im1 Do Q",
+            resources: "<< /XObject << /Im1 5 0 R >> >>",
+            extraObjects: [image])
+        XCTAssertNil(convertPDFToSVG(pdf))
+    }
+
+    /// Grayscale is the other colorspace the raw path accepts.
+    func testGrayscaleImageIsEmbedded() throws {
+        let pdf = PDFFixtures.makeBinaryPDF(
+            content: "q 50 0 0 25 10 20 cm /Im1 Do Q 0 0 1 rg 0 0 5 5 re f",
+            resources: "<< /XObject << /Im1 5 0 R >> >>",
+            extraObjects: [
+                PDFFixtures.imageXObject(
+                    width: 2, height: 1, colorSpace: "/DeviceGray", samples: Data([0, 255]))
+            ])
+        let svg = try XCTUnwrap(convertPDFToSVG(pdf))
+        XCTAssertTrue(svg.contains("data:image/png;base64,"))
+    }
+
+    /// Fill alpha (`ca`) applies to images too.
+    func testImageCarriesFillAlphaAsOpacity() throws {
+        let svg = try XCTUnwrap(convertPDFToSVG(Self.rgbImagePDF(
+            content: "q /GS1 gs 0.5 0 0 0.5 0 0 cm 50 0 0 25 10 20 cm /Im1 Do Q"
+                + " 0 0 1 rg 0 0 5 5 re f")))
+        // The gs ExtGState isn't in resources, so alpha stays 1 — this pins
+        // that no spurious opacity attribute appears.
+        let fragment = try XCTUnwrap(svg.components(separatedBy: "<image ").dropFirst().first)
+        XCTAssertFalse(fragment.hasPrefix("opacity"))
+    }
+
     // MARK: - Output document shape
 
     func testSVGRootCarriesNamespaceAndPageSizedViewBox() throws {

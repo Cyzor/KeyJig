@@ -6,11 +6,15 @@
 // (q Q cm w J j M d), RGB/Gray/CMYK color (rg RG g G k K and cs/CS+sc/SC families),
 // transparency (ca CA), Form XObjects (Do), and text (BT/ET Tf Td Tm Tj TJ and
 // variants) — live text is outlined to paths via CTFontCreatePathForGlyph.
-// Skips: raster images, shadings, patterns, clipping paths.
+// Also embeds raster image XObjects as base64 <image> (JPEG/JPEG2000 passed
+// through unchanged; 8-bit RGB/Gray re-encoded as PNG), but only alongside
+// vector content — a raster-only page is refused so the preview tier handles
+// it. Skips: masked/indexed/16-bit images, shadings, patterns, clipping paths.
 
 import CoreGraphics
 import CoreText
 import Foundation
+import ImageIO
 import os.log
 
 private let log = Logger(subsystem: "com.cyzor.KeyJig", category: "PDFConvert")
@@ -126,6 +130,19 @@ private final class PDFStreamScanner {
 
     private var elements: [String] = []
 
+    /// Count of emitted `<image>` elements, tracked apart from `elements` so
+    /// the refusal gate can tell "has vector content" from "is a wrapped
+    /// bitmap" — see `buildSVG`.
+    private var imageCount = 0
+
+    /// Base64 inflates by ~33%, and Keynote's importer struggles with
+    /// multi-megabyte SVGs, so a single huge photo can produce a file that
+    /// imports nowhere. Images above this are skipped (logged, not fatal):
+    /// the page's vector content is still worth emitting, and a PDF that is
+    /// *only* an oversized image falls through to the preview tier, which
+    /// displays it perfectly well.
+    private let maxImageBytes = 4 * 1024 * 1024
+
     // MARK: Page dimensions
 
     private let W: CGFloat  // width in pts
@@ -163,10 +180,29 @@ private final class PDFStreamScanner {
 
         scanStream(cs)
 
-        guard !elements.isEmpty else { return nil }
+        // Refuse a page with no content at all, and — importantly — one whose
+        // only content is raster. Returning SVG here is what triggers the
+        // Inkscape/preview fallbacks, and for a scanned page (a single
+        // full-bleed image, no paths) a bitmap wrapped in an `<svg>` is worse
+        // than the preview tier: nothing about it is editable in Keynote,
+        // which is the entire point of converting. Images only ride along with
+        // genuine vector content.
+        guard !elements.isEmpty, imageCount < elements.count else {
+            if imageCount > 0 {
+                log.info("buildSVG: raster-only page (\(self.imageCount, privacy: .public) image(s)), refusing so the preview tier handles it")
+            }
+            return nil
+        }
+
+        // Declare the xlink namespace only when an <image> actually uses it:
+        // an undeclared `xlink:` prefix makes the document not well-formed,
+        // and a stray unused declaration is noise on the vast majority of
+        // pages, which are pure vector.
+        let xlinkNS = imageCount > 0
+            ? " xmlns:xlink=\"http://www.w3.org/1999/xlink\"" : ""
 
         return """
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 \(f(W)) \(f(H))">
+            <svg xmlns="http://www.w3.org/2000/svg"\(xlinkNS) viewBox="0 0 \(f(W)) \(f(H))">
             \(elements.joined(separator: "\n"))
             </svg>
             """
@@ -654,9 +690,14 @@ private final class PDFStreamScanner {
 
         let dict = CGPDFStreamGetDictionary(streamRef)!
         var subtypePtr: UnsafePointer<CChar>? = nil
-        guard CGPDFDictionaryGetName(dict, "Subtype", &subtypePtr),
-            String(cString: subtypePtr!) == "Form"
-        else { return }
+        guard CGPDFDictionaryGetName(dict, "Subtype", &subtypePtr), let subtypePtr else { return }
+        let subtype = String(cString: subtypePtr)
+
+        if subtype == "Image" {
+            emitImage(stream: streamRef, dict: dict)
+            return
+        }
+        guard subtype == "Form" else { return }
 
         // Save/restore graphics state around the Form XObject
         pushGS()
@@ -687,6 +728,182 @@ private final class PDFStreamScanner {
         scanStream(subCS)
 
         popGS()
+    }
+
+    // MARK: - XObject (Image)
+
+    /// Emits an image XObject as a base64 `<image>`.
+    ///
+    /// Geometry: a PDF image XObject always draws into the **unit square**
+    /// (0,0)–(1,1) of the current user space — `/Width` and `/Height` are pixel
+    /// counts, not a size — so the CTM alone carries placement and scale. Two
+    /// flips are needed, and they do not cancel:
+    ///   1. image space is y-down (row 0 at top), PDF user space is y-up;
+    ///   2. our SVG canvas is y-down with origin at the page's top-left.
+    /// Composing unit-square-flip → CTM → page-flip lands the image correctly
+    /// under rotation and mirroring, which is why this goes through the matrix
+    /// rather than emitting x/y/width/height.
+    private func emitImage(stream: CGPDFStreamRef, dict: CGPDFDictionaryRef) {
+        guard let (mime, bytes) = imagePayload(stream: stream, dict: dict) else { return }
+
+        guard bytes.count <= maxImageBytes else {
+            log.info("emitImage: skipping \(bytes.count, privacy: .public)-byte image (over \(self.maxImageBytes, privacy: .public))")
+            return
+        }
+
+        // The two y-flips (image space is y-down; our canvas is y-down from the
+        // page top) cancel in the vertical scale, so there is exactly *one*
+        // net flip, not two. Pre-flipping the unit square as well leaves d
+        // negative and renders the image upside down — caught by
+        // testImageMatrixMapsUnitSquareWithBothFlips.
+        //
+        // Applying the page flip alone (y' = H - y) keeps a/d/tx, negates b/c,
+        // and maps ty — identical to the text-run reduction. Because the unit
+        // square's y=1 edge is the image's first row, ty then lands on the
+        // image's top edge, which is where row 0 belongs.
+        let m = gs.ctm
+        let adapted = CGAffineTransform(
+            a: m.a, b: -m.b, c: -m.c, d: m.d,
+            tx: m.tx, ty: H - m.ty - m.d)
+
+        let alpha = gs.fillAlpha < 1 ? " opacity=\"\(f(gs.fillAlpha))\"" : ""
+        let base64 = bytes.base64EncodedString()
+        // width/height are the unit square; the matrix supplies real size.
+        elements.append(
+            "  <image width=\"1\" height=\"1\" preserveAspectRatio=\"none\""
+                + " transform=\"\(affineToAttr(adapted))\"\(alpha)"
+                + " xlink:href=\"data:\(mime);base64,\(base64)\"/>")
+        imageCount += 1
+    }
+
+    /// Returns the MIME type and bytes to embed, or nil when the image can't
+    /// be represented.
+    ///
+    /// `CGPDFStreamCopyData` reports the encoding it handed back: JPEG and
+    /// JPEG2000 streams come out still encoded, so those bytes go straight
+    /// into the data URL — no decode, no re-encode, no quality loss, and far
+    /// smaller than a PNG round-trip. Anything `.raw` (Flate, LZW, CCITT, …)
+    /// is decompressed pixels that carry no self-describing header, so it has
+    /// to be rebuilt into a real image; that path goes through CGImage and
+    /// comes back out as PNG.
+    private func imagePayload(stream: CGPDFStreamRef, dict: CGPDFDictionaryRef)
+        -> (mime: String, bytes: Data)?
+    {
+        var format: CGPDFDataFormat = .raw
+        guard let cfData = CGPDFStreamCopyData(stream, &format) else { return nil }
+        let data = cfData as Data
+
+        switch format {
+        case .jpegEncoded:
+            return ("image/jpeg", data)
+        case .JPEG2000:
+            return ("image/jp2", data)
+        case .raw:
+            guard let png = rawImagePNG(data: data, dict: dict) else { return nil }
+            return ("image/png", png)
+        @unknown default:
+            return nil
+        }
+    }
+
+    /// Rebuilds decompressed sample data into PNG via CGImage.
+    ///
+    /// Handles the common 8-bit DeviceRGB / DeviceGray cases. Deliberately
+    /// narrow: indexed and separation colorspaces need their lookup tables
+    /// applied, /Decode arrays can invert samples, and /SMask carries soft
+    /// transparency — getting any of those subtly wrong paints visibly wrong
+    /// colors, which is worse than declining. Returning nil here just means
+    /// the image is skipped; Inkscape and the preview tier still handle the
+    /// file. Same judgment as the named-colorspace fix: resolve what we can
+    /// prove, refuse the rest.
+    private func rawImagePNG(data: Data, dict: CGPDFDictionaryRef) -> Data? {
+        var wInt: CGPDFInteger = 0
+        var hInt: CGPDFInteger = 0
+        guard CGPDFDictionaryGetInteger(dict, "Width", &wInt),
+            CGPDFDictionaryGetInteger(dict, "Height", &hInt),
+            wInt > 0, hInt > 0
+        else { return nil }
+
+        var bpc: CGPDFInteger = 8
+        CGPDFDictionaryGetInteger(dict, "BitsPerComponent", &bpc)
+        guard bpc == 8 else { return nil }
+
+        // An /SMask or /Mask means part of the image is meant to be
+        // transparent; ignoring it would paint the masked area opaque.
+        var maskStream: CGPDFStreamRef? = nil
+        var maskObj: CGPDFObjectRef? = nil
+        if CGPDFDictionaryGetStream(dict, "SMask", &maskStream)
+            || CGPDFDictionaryGetObject(dict, "Mask", &maskObj)
+        {
+            return nil
+        }
+
+        // A /Decode array can invert or remap samples.
+        var decodeArray: CGPDFArrayRef? = nil
+        if CGPDFDictionaryGetArray(dict, "Decode", &decodeArray) { return nil }
+
+        var csNamePtr: UnsafePointer<CChar>? = nil
+        var components = 0
+        if CGPDFDictionaryGetName(dict, "ColorSpace", &csNamePtr), let csNamePtr {
+            switch String(cString: csNamePtr) {
+            case "DeviceRGB", "CalRGB": components = 3
+            case "DeviceGray", "CalGray": components = 1
+            default: return nil
+            }
+        } else {
+            // Named/array colorspace — resolve through the same /N route the
+            // path colorspace code uses, which is the only reliable signal.
+            guard let n = iccComponentCount(dict: dict) else { return nil }
+            components = n
+        }
+        guard components == 1 || components == 3 else { return nil }
+
+        let width = Int(wInt)
+        let height = Int(hInt)
+        let bytesPerRow = width * components
+        guard data.count >= bytesPerRow * height else { return nil }
+
+        let cs = components == 3
+            ? CGColorSpaceCreateDeviceRGB() : CGColorSpaceCreateDeviceGray()
+        guard let provider = CGDataProvider(data: data as CFData),
+            let image = CGImage(
+                width: width, height: height,
+                bitsPerComponent: 8, bitsPerPixel: 8 * components,
+                bytesPerRow: bytesPerRow, space: cs,
+                bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.none.rawValue),
+                provider: provider, decode: nil,
+                shouldInterpolate: false, intent: .defaultIntent)
+        else { return nil }
+
+        let out = NSMutableData()
+        guard let dest = CGImageDestinationCreateWithData(
+            out as CFMutableData, "public.png" as CFString, 1, nil)
+        else { return nil }
+        CGImageDestinationAddImage(dest, image, nil)
+        guard CGImageDestinationFinalize(dest) else { return nil }
+        return out as Data
+    }
+
+    /// Component count for an ICCBased/array colorspace on an image dict, read
+    /// from the stream's `/N` — the same trick the path colorspace code relies
+    /// on, because bucketing a named colorspace as "other" produces wrong
+    /// colors (the Excel-PDF fix).
+    private func iccComponentCount(dict: CGPDFDictionaryRef) -> Int? {
+        var arr: CGPDFArrayRef? = nil
+        guard CGPDFDictionaryGetArray(dict, "ColorSpace", &arr), let arr,
+            CGPDFArrayGetCount(arr) >= 2
+        else { return nil }
+        var familyPtr: UnsafePointer<CChar>? = nil
+        guard CGPDFArrayGetName(arr, 0, &familyPtr), let familyPtr,
+            String(cString: familyPtr) == "ICCBased"
+        else { return nil }
+        var iccStream: CGPDFStreamRef? = nil
+        guard CGPDFArrayGetStream(arr, 1, &iccStream), let iccStream,
+            let iccDict = CGPDFStreamGetDictionary(iccStream)
+        else { return nil }
+        var n: CGPDFInteger = 0
+        guard CGPDFDictionaryGetInteger(iccDict, "N", &n) else { return nil }
+        return Int(n)
     }
 
     // MARK: - Text operators
