@@ -65,7 +65,7 @@ final class PullCancellationToken {
 
 /// The single serial queue for all pull-related Apple Events. Shared by every
 /// entry point: a second concurrent AppleScript stream to Keynote is exactly
-/// what reproduces the wrong-`front document` reads (see CLAUDE.md), and a
+/// what reproduces the wrong-`front document` reads (see the project notes), and a
 /// per-call queue — even with the same label — provides no such serialization.
 private let keynotePullQueue = DispatchQueue(
     label: "com.cyzor.KeyJig.keynotePull", qos: .userInitiated)
@@ -632,7 +632,7 @@ private func extractSelectionViaPaste(
     // `selection` model holds all N items, but after KeyJig takes focus the canvas
     // only hands Copy what is live (often 1), and re-asserting the selection via
     // AppleScript doesn't stick without human key events on the canvas (see
-    // CLAUDE.md). So we rely on the human's ⌘C and validate it matched below.
+    // the project notes). So we rely on the human's ⌘C and validate it matched below.
 
     // One round-trip: read the source slide size, create the scratch doc, match
     // its size, and blank the theme placeholders. The size must be read before

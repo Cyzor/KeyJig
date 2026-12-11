@@ -617,7 +617,7 @@ enum CommandLineToolStatus: Equatable {
 /// Lives here rather than beside the function it wraps so that
 /// ClipboardHelpers.swift stays clear of the app's object graph and can be
 /// compiled into the unit-test target — importing AppState there would drag
-/// in the whole graph (see CLAUDE.md).
+/// in the whole graph (see the project notes).
 @discardableResult
 func svgToClipboard(svgData: String, appState: AppState?) -> URL? {
     let url = svgToClipboard(svgData: svgData,

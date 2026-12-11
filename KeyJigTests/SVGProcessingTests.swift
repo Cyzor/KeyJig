@@ -240,7 +240,7 @@ final class SVGProcessingTests: XCTestCase {
 
     /// Pins the horizon against an accidental edit: bumping it is a deliberate
     /// act that follows verifying a new Keynote, and it should take this test
-    /// with it. 15.3.1 is the newest version exercised (see CLAUDE.md).
+    /// with it. 15.3.1 is the newest version exercised.
     func testHorizonMatchesTheNewestVerifiedKeynote() {
         XCTAssertEqual(lastVerifiedKeynoteMajor, 15,
                        "bump this only when a newer Keynote major has actually been verified")

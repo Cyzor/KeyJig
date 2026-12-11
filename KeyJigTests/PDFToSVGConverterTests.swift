@@ -1,7 +1,7 @@
 // PDFToSVGConverterTests.swift
 // Regression tests for the native CGPDFScanner PDF→SVG converter.
 // The fixtures deliberately reproduce the structures behind the converter's
-// hard-won fixes (see CLAUDE.md "Native PDF→SVG Conversion"): named ICCBased
+// hard-won fixes (see the project notes on native PDF→SVG conversion): named ICCBased
 // colorspaces resolved via /N, and stroke/dash values scaled by
 // sqrt(|det(CTM)|) for EMU-scale PDFs.
 
