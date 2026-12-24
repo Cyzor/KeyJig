@@ -751,20 +751,19 @@ private final class PDFStreamScanner {
             return
         }
 
-        // The two y-flips (image space is y-down; our canvas is y-down from the
-        // page top) cancel in the vertical scale, so there is exactly *one*
-        // net flip, not two. Pre-flipping the unit square as well leaves d
-        // negative and renders the image upside down — caught by
-        // testImageMatrixMapsUnitSquareWithBothFlips.
+        // Composed explicitly rather than hand-reduced. The SVG <image> unit
+        // square is y-down (row 0 at y=0) while PDF user space is y-up, so the
+        // image's first row sits on the unit square's y=1 edge: flip within the
+        // square, apply the CTM, then flip the page (y' = H - y).
         //
-        // Applying the page flip alone (y' = H - y) keeps a/d/tx, negates b/c,
-        // and maps ty — identical to the text-run reduction. Because the unit
-        // square's y=1 edge is the image's first row, ty then lands on the
-        // image's top edge, which is where row 0 belongs.
-        let m = gs.ctm
-        let adapted = CGAffineTransform(
-            a: m.a, b: -m.b, c: -m.c, d: m.d,
-            tx: m.tx, ty: H - m.ty - m.d)
+        // An earlier hand-reduced form kept `tx` unchanged, which is only valid
+        // when c == 0; under a rotated or sheared CTM it placed the image wrong
+        // horizontally by exactly `c` (measured: 200 pt off for a 90° rotation).
+        // Multiplying the three matrices costs nothing and cannot drift from
+        // the geometry it implements.
+        let flipInUnitSquare = CGAffineTransform(a: 1, b: 0, c: 0, d: -1, tx: 0, ty: 1)
+        let flipPage = CGAffineTransform(a: 1, b: 0, c: 0, d: -1, tx: 0, ty: H)
+        let adapted = flipInUnitSquare.concatenating(gs.ctm).concatenating(flipPage)
 
         let alpha = gs.fillAlpha < 1 ? " opacity=\"\(f(gs.fillAlpha))\"" : ""
         let base64 = bytes.base64EncodedString()
@@ -858,10 +857,19 @@ private final class PDFStreamScanner {
         }
         guard components == 1 || components == 3 else { return nil }
 
+        // /Width and /Height come straight from the file, so a corrupt or
+        // crafted dict can make these products overflow — which traps and kills
+        // the app rather than returning nil. Refusing is cheap here (the image
+        // is skipped, Inkscape and preview still handle the file), so bound the
+        // arithmetic instead of trusting the input.
         let width = Int(wInt)
         let height = Int(hInt)
-        let bytesPerRow = width * components
-        guard data.count >= bytesPerRow * height else { return nil }
+        let (rowBytes, rowOverflow) = width.multipliedReportingOverflow(by: components)
+        guard !rowOverflow else { return nil }
+        let (totalBytes, totalOverflow) = rowBytes.multipliedReportingOverflow(by: height)
+        guard !totalOverflow else { return nil }
+        let bytesPerRow = rowBytes
+        guard data.count >= totalBytes else { return nil }
 
         let cs = components == 3
             ? CGColorSpaceCreateDeviceRGB() : CGColorSpaceCreateDeviceGray()

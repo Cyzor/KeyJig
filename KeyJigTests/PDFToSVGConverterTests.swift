@@ -203,6 +203,60 @@ final class PDFToSVGConverterTests: XCTestCase {
             "expected matrix(50 0 0 25 10 55); got: \(String(fragment.prefix(120)))")
     }
 
+    /// Rotation is where the earlier hand-reduced transform was wrong: it kept
+    /// `tx` unchanged, which only holds when c == 0. With `0 50 -200 0 10 20 cm`
+    /// the image spans PDF x -190…10, y 20…70, so the emitted matrix must carry
+    /// tx = -190 (= m.tx + m.c), not 10. A 200 pt horizontal error.
+    func testRotatedImagePlacementAccountsForShearTerm() throws {
+        let pdf = PDFFixtures.makeBinaryPDF(
+            content: "q 0 50 -200 0 10 20 cm /Im1 Do Q 0 0 1 rg 0 0 5 5 re f",
+            resources: "<< /XObject << /Im1 5 0 R >> >>",
+            extraObjects: [
+                PDFFixtures.imageXObject(
+                    width: 2, height: 1, colorSpace: "/DeviceRGB", samples: Self.rgbSamples)
+            ])
+        let svg = try XCTUnwrap(convertPDFToSVG(pdf))
+        let fragment = try XCTUnwrap(svg.components(separatedBy: "<image ").dropFirst().first)
+        XCTAssertNotNil(
+            fragment.range(of: "matrix\\(0 -50 200 0 -190 80\\)", options: .regularExpression),
+            "rotated CTM must place the image at tx = m.tx + m.c; got: \(String(fragment.prefix(140)))")
+    }
+
+    /// A mirrored (negative-determinant) CTM must also survive the composition.
+    func testMirroredImagePlacementIsCorrect() throws {
+        let pdf = PDFFixtures.makeBinaryPDF(
+            content: "q -50 0 0 25 60 20 cm /Im1 Do Q 0 0 1 rg 0 0 5 5 re f",
+            resources: "<< /XObject << /Im1 5 0 R >> >>",
+            extraObjects: [
+                PDFFixtures.imageXObject(
+                    width: 2, height: 1, colorSpace: "/DeviceRGB", samples: Self.rgbSamples)
+            ])
+        let svg = try XCTUnwrap(convertPDFToSVG(pdf))
+        let fragment = try XCTUnwrap(svg.components(separatedBy: "<image ").dropFirst().first)
+        XCTAssertNotNil(
+            fragment.range(of: "matrix\\(-50 -?0 -?0 25 60 55\\)", options: .regularExpression),
+            "mirrored CTM misplaced; got: \(String(fragment.prefix(140)))")
+    }
+
+    /// /Width and /Height are attacker-controlled. Their product must not be
+    /// allowed to overflow — that traps and kills the app instead of returning
+    /// nil and letting Inkscape/preview handle the file.
+    func testAbsurdImageDimensionsAreRefusedWithoutTrapping() {
+        let image = PDFFixtures.binaryStreamObject(
+            dict: "<< /Type /XObject /Subtype /Image /Width 9223372036854775807 "
+                + "/Height 9223372036854775807 /ColorSpace /DeviceRGB /BitsPerComponent 8",
+            bytes: Self.rgbSamples)
+        let pdf = PDFFixtures.makeBinaryPDF(
+            content: "q 50 0 0 25 10 20 cm /Im1 Do Q 0 0 1 rg 0 0 5 5 re f",
+            resources: "<< /XObject << /Im1 5 0 R >> >>",
+            extraObjects: [image])
+        // Must return the vector content only, having skipped the image —
+        // and above all must not crash.
+        let svg = convertPDFToSVG(pdf)
+        XCTAssertNotNil(svg, "the page's vector content should still convert")
+        XCTAssertFalse(svg!.contains("<image "), "an overflowing image must be skipped")
+    }
+
     /// A scanned page — one full-bleed image, no vector — must still refuse, so
     /// the pull falls through to the preview tier. Wrapping a bitmap in an
     /// `<svg>` produces nothing editable in Keynote, which is the point of
