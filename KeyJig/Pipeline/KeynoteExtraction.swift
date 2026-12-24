@@ -472,8 +472,15 @@ func pullFromKeynote(
                     end timeout
                 end tell
 
+                -- Addressed by ID, not name: an AppleScript handler does NOT
+                -- inherit the enclosing `tell` target, so the ID has to be
+                -- repeated here. With 14.5 and 16.x side by side the bare name
+                -- resolves to whichever app claims it (measured: 16.0), so a
+                -- pull targeting 14.5 would skip every slide in the user's deck
+                -- and then restore into the *other* app's document — leaving the
+                -- deck fully skipped with no restore.
                 on restoreSkips(savedSkipped, nSlides)
-                    tell front document of application "Keynote"
+                    tell front document of application id "\(keynoteID)"
                         with timeout of 30 seconds
                         try
                             set skipped of every slide to savedSkipped
