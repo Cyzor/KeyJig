@@ -98,6 +98,28 @@ final class ClipboardHelpersTests: XCTestCase {
         XCTAssertEqual(written, Self.minimalSVG)
     }
 
+    /// The Keynote sanitizer must run on THIS path too, not only on the ⌘D
+    /// push. This writer backs "Copy for Keynote" (⌘K) and the AppleScript
+    /// `convert` command, both of which exist to be pasted into Keynote — and
+    /// an embedded <color-profile> is what makes Keynote refuse a file with
+    /// "The image type is not supported on this device".
+    func testWrittenTempFileIsSanitizedForKeynote() throws {
+        let svg = """
+        <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10">\
+        <color-profile name="p" xlink:href="data:application/vnd.iccprofile;base64,AAAA"/>\
+        <rect width="10" height="10"/></svg>
+        """
+        guard let url = svgToClipboard(svgData: svg) else {
+            return XCTFail("svgToClipboard returned nil")
+        }
+        defer { try? FileManager.default.removeItem(at: url) }
+
+        let written = try String(contentsOf: url, encoding: .utf8)
+        XCTAssertFalse(written.contains("color-profile"),
+                       "the clipboard writer must strip <color-profile>")
+        XCTAssertTrue(written.contains("<rect"), "artwork must survive sanitization")
+    }
+
     /// Oversized input is refused before anything is written — the guard
     /// exists so a runaway file can't fill the temp directory.
     func testOversizedSVGIsRefused() {

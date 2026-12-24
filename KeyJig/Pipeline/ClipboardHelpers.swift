@@ -185,7 +185,14 @@ func svgToClipboard(svgData: String, originPath: String? = nil) -> URL? {
     }
     let tempFile = makeTempSVGURL(svg: svgData, originPath: originPath)
     do {
-        try svgData.write(to: tempFile, atomically: true, encoding: .utf8)
+        // Sanitize here, not only in the ⌘D push path: this is the writer
+        // behind "Copy for Keynote" (⌘K) and the AppleScript `convert`
+        // command, both of which exist to be pasted into Keynote. Leaving it
+        // out meant a file whose <color-profile> made Keynote refuse it via
+        // ⌘D still failed when copied by hand. Harmless for other
+        // destinations — it removes an ICC *reference* element, never
+        // geometry or fill values.
+        try sanitizeSVGForKeynote(svgData).write(to: tempFile, atomically: true, encoding: .utf8)
         // Hardened permissions: owner read/write only (0600)
         try FileManager.default.setAttributes(
             [.posixPermissions: 0o600],
