@@ -98,6 +98,11 @@ private let keynotePullQueue = DispatchQueue(
 /// invisible — the user sees a worse crop and no reason for it.
 private var axPasteRefusedDuringPull = false
 
+/// Display name of the Keynote whose AX paste was refused, to name the right
+/// app in the lapse notice. Set beside `axPasteRefusedDuringPull`, and read
+/// only when it is true. nil means "use whatever the UI already has".
+private var axPasteRefusedKeynoteName: String?
+
 func pullFromKeynote(
     appState: AppState,
     wantSelection: Bool = false,
@@ -112,8 +117,12 @@ func pullFromKeynote(
     let reportCompletion = completion
     let completion: (Result<URL, KeynotePullError>) -> Void = { result in
         let refused = axPasteRefusedDuringPull
+        let refusedName = axPasteRefusedKeynoteName
         DispatchQueue.main.async {
-            if refused { appState.accessibilityLapsedForKeynote = true }
+            if refused {
+                appState.accessibilityLapsedForKeynote = true
+                if let refusedName { appState.lapsedKeynoteName = refusedName }
+            }
             reportCompletion(result)
         }
     }
@@ -122,6 +131,7 @@ func pullFromKeynote(
 
         // Fresh per pull — a refusal last time says nothing about this one.
         axPasteRefusedDuringPull = false
+        axPasteRefusedKeynoteName = nil
 
         // Two distinct signals, read together on the main thread:
         //  • prevFrontApp — the user's real previous app, restored via
@@ -722,6 +732,10 @@ private func extractSelectionViaPaste(
     if case .notPermitted = pressMenuItemWithCmdChar("v", appPID: keynotePID) {
         log.error("paste tier: AX paste refused — Accessibility not in effect for Keynote; falling through to export")
         axPasteRefusedDuringPull = true
+        // Resolve from the PID we actually drove, not a fresh lookup: with two
+        // Keynotes installed a re-resolve can name the one we never touched.
+        axPasteRefusedKeynoteName = keynoteDisplayName(
+            preferring: NSRunningApplication(processIdentifier: keynotePID))
     }
 
     // Poll for the pasted objects instead of a fixed sleep: returns as soon as
@@ -1402,6 +1416,8 @@ private func extractClipboardViaScratchDoc(keynotePID: pid_t,
     if case .notPermitted = pressMenuItemWithCmdChar("v", appPID: keynotePID) {
         log.error("clipboard tier: AX paste refused — Accessibility not in effect for Keynote")
         axPasteRefusedDuringPull = true
+        axPasteRefusedKeynoteName = keynoteDisplayName(
+            preferring: NSRunningApplication(processIdentifier: keynotePID))
     }
 
     // Poll for the pasted objects instead of a fixed sleep: returns as soon as

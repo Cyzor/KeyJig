@@ -842,8 +842,9 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         sendSVGToKeynote(svgData: state.svgString, originPath: state.svgURL) { error in
             // Pattern-match, not ==: KeynoteInsertError carries an Error
             // payload in .fileWriteError, so it can't be Equatable.
-            if case .accessibilityLapsedForKeynote = error {
+            if case .accessibilityLapsedForKeynote(let appName) = error {
                 state.accessibilityLapsedForKeynote = true
+                state.lapsedKeynoteName = appName
             } else {
                 state.accessibilityLapsedForKeynote = false
             }

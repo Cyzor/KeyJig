@@ -183,9 +183,11 @@
 "accessibility.accessibility_granted" = "Permiso de accesibilidad concedido";
 "accessibility.accessibility_needed" = "Permiso de accesibilidad no concedido";
 "accessibility.keynote_notice" = "Las acciones de Keynote necesitan Accesibilidad.";
-"error.keynote.accessibility_lapsed" = "KeyJig no tiene permiso para controlar Keynote en este momento. En Configuración del Sistema ▸ Privacidad y seguridad, define Keynote como “Siempre” en la lista de apps de KeyJig e inténtalo de nuevo.";
-"accessibility.lapsed_notice" = "El permiso para controlar Keynote ha caducado.";
-"tooltip.settings.accessibility_apps_open" = "Abrir Ajustes del Sistema ▸ Accesibilidad; luego, en la lista de apps de KeyJig, definir Keynote como “Siempre”";
+/* Fallback name used when no Keynote is installed, so messages that name the app still read sensibly. */
+"app.keynote.generic_name" = "Keynote";
+"error.keynote.accessibility_lapsed" = "KeyJig no tiene permiso para controlar %1$@ en este momento. En Configuración del Sistema ▸ Privacidad y seguridad, define %1$@ como “Siempre” en la lista de apps de KeyJig e inténtalo de nuevo.";
+"accessibility.lapsed_notice" = "El permiso para controlar %@ ha caducado.";
+"tooltip.settings.accessibility_apps_open" = "Abrir Ajustes del Sistema ▸ Accesibilidad; luego, en la lista de apps de KeyJig, definir %@ como “Siempre”";
 "tooltip.settings.accessibility_open" = "Abrir Configuración del Sistema para conceder permiso de accesibilidad a KeyJig";
 "settings.section.integration" = "Integración";
 "settings.external_deps" = "Dependencias externas";

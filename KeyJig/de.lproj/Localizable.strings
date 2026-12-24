@@ -184,9 +184,11 @@
 "accessibility.accessibility_granted" = "Bedienungshilfenzugriff erlaubt";
 "accessibility.accessibility_needed" = "Bedienungshilfenzugriff nicht erlaubt";
 "accessibility.keynote_notice" = "Keynote-Aktionen brauchen Bedienungshilfen.";
-"error.keynote.accessibility_lapsed" = "KeyJig darf Keynote derzeit nicht steuern. Setze Keynote in den Systemeinstellungen ▸ Datenschutz & Sicherheit in der App-Liste von KeyJig auf „Immer“ und versuche es erneut.";
-"accessibility.lapsed_notice" = "Die Berechtigung für Keynote ist abgelaufen.";
-"tooltip.settings.accessibility_apps_open" = "Systemeinstellungen ▸ Bedienungshilfen öffnen, dann in der App-Liste von KeyJig Keynote auf „Immer“ setzen";
+/* Fallback name used when no Keynote is installed, so messages that name the app still read sensibly. */
+"app.keynote.generic_name" = "Keynote";
+"error.keynote.accessibility_lapsed" = "KeyJig darf %1$@ derzeit nicht steuern. Setze %1$@ in den Systemeinstellungen ▸ Datenschutz & Sicherheit in der App-Liste von KeyJig auf „Immer“ und versuche es erneut.";
+"accessibility.lapsed_notice" = "Die Berechtigung für %@ ist abgelaufen.";
+"tooltip.settings.accessibility_apps_open" = "Systemeinstellungen ▸ Bedienungshilfen öffnen, dann in der App-Liste von KeyJig %@ auf „Immer“ setzen";
 "tooltip.settings.accessibility_open" = "Systemeinstellungen öffnen, um KeyJig Bedienungshilfenzugriff zu gewähren";
 "settings.section.integration" = "Integration";
 "settings.external_deps" = "Externe Abhängigkeiten";

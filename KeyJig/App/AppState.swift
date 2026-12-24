@@ -178,6 +178,15 @@ class AppState: ObservableObject {
     /// next successful placement.
     @Published var accessibilityLapsedForKeynote: Bool = false
 
+    /// Display name of the Keynote that was refused, for the lapse notice and
+    /// its tooltip. Those are Bool-driven views with no error value in scope,
+    /// so the name has to travel in state rather than only in the error.
+    ///
+    /// Defaults to the resolved Keynote's name so the banner reads correctly
+    /// even on the pull path, which records the refusal in a module-level flag
+    /// and never builds a `KeynoteInsertError`.
+    @Published var lapsedKeynoteName: String = keynoteDisplayName()
+
     /// Whether macOS has granted Automation permission to send Apple Events to
     /// Keynote. nil = not yet determined (first use will prompt the user and
     /// grant automatically on approval); false = explicitly denied. Only the

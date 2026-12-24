@@ -14,7 +14,11 @@ enum KeynoteInsertError: LocalizedError {
     /// either the per-app grant is set to "Ask First" and has lapsed, or it
     /// was never extended to this app. Distinct from `accessibilityDenied`
     /// because the fix is a different control in a different pane.
-    case accessibilityLapsedForKeynote
+    ///
+    /// Carries the display name of the Keynote that was refused. With 14.x and
+    /// 15+ installed side by side there are two apps to choose between in
+    /// System Settings, so a message that just says "Keynote" names neither.
+    case accessibilityLapsedForKeynote(String)
     case fileWriteError(Error)
     case pasteFailed
 
@@ -38,10 +42,12 @@ enum KeynoteInsertError: LocalizedError {
             return NSLocalizedString(
                 "error.keynote.accessibility",
                 comment: "Error: Accessibility access not granted")
-        case .accessibilityLapsedForKeynote:
-            return NSLocalizedString(
-                "error.keynote.accessibility_lapsed",
-                comment: "Error: permission to control Keynote has lapsed; set it to Always in the per-app list")
+        case .accessibilityLapsedForKeynote(let appName):
+            return String(
+                format: NSLocalizedString(
+                    "error.keynote.accessibility_lapsed",
+                    comment: "Error: permission to control Keynote has lapsed; set it to Always in the per-app list. %1$@ is the Keynote app's name (e.g. \"Keynote\" or \"Keynote Creator Studio\"); it appears twice, so translations may reorder or drop the second mention"),
+                appName, appName)
         case .fileWriteError(let underlying):
             return underlying.localizedDescription
         case .pasteFailed:
@@ -225,6 +231,45 @@ func keynoteVersionString(preferring preferred: NSRunningApplication? = nil) -> 
     return bundle.infoDictionary?["CFBundleShortVersionString"] as? String
 }
 
+/// Name to call the user's Keynote in UI text — "Keynote" for 14.x and
+/// earlier, "Keynote Creator Studio" for the 15+ app.
+///
+/// **Read the raw Info.plist value, not the localized one.** Every obvious
+/// source collapses the two apps to the same string, which is the whole bug
+/// this exists to fix (measured, both installed):
+///
+/// | source | 14.5 | 15+/16 |
+/// |---|---|---|
+/// | `NSRunningApplication.localizedName` | Keynote | Keynote |
+/// | `CFBundleName` | Keynote | Keynote |
+/// | `object(forInfoDictionaryKey:)` (localized) | Keynote | **Keynote** |
+/// | `FileManager.displayName` | Keynote.app | Keynote.app |
+/// | `infoDictionary["CFBundleDisplayName"]` (raw) | Keynote | **Keynote Creator Studio** |
+///
+/// `object(forInfoDictionaryKey:)` is the trap: it performs the localized
+/// lookup, and the 15+ app's `.lproj` tables map its display name back to
+/// plain "Keynote". Only the raw plist value distinguishes them. The bundle's
+/// file name agrees with the raw value and is the fallback.
+///
+/// Falls back to a generic localized "Keynote" when nothing is installed, so
+/// callers can always interpolate something sensible.
+func keynoteDisplayName(preferring preferred: NSRunningApplication? = nil) -> String {
+    let url = runningKeynote(preferring: preferred)?.bundleURL
+        ?? keynoteBundleIDs.lazy.compactMap {
+            NSWorkspace.shared.urlForApplication(withBundleIdentifier: $0)
+        }.first
+    if let url {
+        if let raw = Bundle(url: url)?.infoDictionary?["CFBundleDisplayName"] as? String,
+           !raw.isEmpty {
+            return raw
+        }
+        return url.deletingPathExtension().lastPathComponent
+    }
+    return NSLocalizedString(
+        "app.keynote.generic_name",
+        comment: "Fallback name for Keynote when no copy is installed")
+}
+
 /// Keynote's version for the log line, tagged when it is newer than anything
 /// we've verified (see `isUntestedKeynoteVersion`).
 ///
@@ -358,7 +403,12 @@ func sendSVGToKeynote(
         case .pressed:
             error = nil
         case .notPermitted:
-            error = accessibilityIsPerTarget ? .accessibilityLapsedForKeynote : .accessibilityDenied
+            // Name the app that was actually refused — `keynoteApp` is the one
+            // this push resolved and drove, not a fresh lookup that could pick
+            // the other install.
+            error = accessibilityIsPerTarget
+                ? .accessibilityLapsedForKeynote(keynoteDisplayName(preferring: keynoteApp))
+                : .accessibilityDenied
         case .menuItemNotFound, .pressFailed:
             error = .pasteFailed
         }

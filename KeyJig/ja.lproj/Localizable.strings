@@ -183,9 +183,11 @@
 "accessibility.accessibility_granted" = "アクセシビリティアクセスが許可されています";
 "accessibility.accessibility_needed" = "アクセシビリティアクセスが許可されていません";
 "accessibility.keynote_notice" = "Keynote操作にはアクセシビリティが必要です。";
-"error.keynote.accessibility_lapsed" = "KeyJigは現在Keynoteを制御できません。システム設定 ▸ プライバシーとセキュリティ で、KeyJigのアプリリストのKeynoteを「常に許可」に設定してから再度お試しください。";
-"accessibility.lapsed_notice" = "Keynoteを制御する権限が失効しました。";
-"tooltip.settings.accessibility_apps_open" = "システム設定 ▸ アクセシビリティを開き、KeyJigのアプリ一覧でKeynoteを「常に許可」に設定します";
+/* Fallback name used when no Keynote is installed, so messages that name the app still read sensibly. */
+"app.keynote.generic_name" = "Keynote";
+"error.keynote.accessibility_lapsed" = "KeyJigは現在%1$@を制御できません。システム設定 ▸ プライバシーとセキュリティ で、KeyJigのアプリリストの%1$@を「常に許可」に設定してから再度お試しください。";
+"accessibility.lapsed_notice" = "%@を制御する権限が失効しました。";
+"tooltip.settings.accessibility_apps_open" = "システム設定 ▸ アクセシビリティを開き、KeyJigのアプリ一覧で%@を「常に許可」に設定します";
 "tooltip.settings.accessibility_open" = "システム設定を開いてKeyJigにアクセシビリティアクセスを許可する";
 "settings.section.integration" = "連携";
 "settings.external_deps" = "外部依存関係";

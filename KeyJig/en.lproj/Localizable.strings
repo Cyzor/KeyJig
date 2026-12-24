@@ -184,9 +184,11 @@
 "accessibility.accessibility_granted" = "Accessibility permission granted";
 "accessibility.accessibility_needed" = "Accessibility permission not granted";
 "accessibility.keynote_notice" = "Keynote actions need Accessibility access.";
-"error.keynote.accessibility_lapsed" = "KeyJig isn’t allowed to control Keynote right now. In System Settings ▸ Privacy & Security, set Keynote to “Always” in KeyJig’s app list, then try again.";
-"accessibility.lapsed_notice" = "Permission to control Keynote has lapsed.";
-"tooltip.settings.accessibility_apps_open" = "Open System Settings ▸ Accessibility, then open KeyJig's app list and set Keynote to “Always”";
+/* Fallback name used when no Keynote is installed, so messages that name the app still read sensibly. */
+"app.keynote.generic_name" = "Keynote";
+"error.keynote.accessibility_lapsed" = "KeyJig isn’t allowed to control %1$@ right now. In System Settings ▸ Privacy & Security, set %1$@ to “Always” in KeyJig’s app list, then try again.";
+"accessibility.lapsed_notice" = "Permission to control %@ has lapsed.";
+"tooltip.settings.accessibility_apps_open" = "Open System Settings ▸ Accessibility, then open KeyJig's app list and set %@ to “Always”";
 "tooltip.settings.accessibility_open" = "Open System Settings to grant KeyJig Accessibility permission";
 "settings.section.integration" = "Integration";
 "settings.external_deps" = "External Dependencies";

@@ -723,9 +723,11 @@ struct ContentView: View {
                     Image(systemName: "lock.fill")
                         .foregroundColor(.orange)
                         .font(.caption)
-                    Text(NSLocalizedString(
-                        "accessibility.lapsed_notice",
-                        comment: "Notice: permission to control Keynote lapsed; set Keynote to Always in the per-app list"))
+                    Text(String(
+                        format: NSLocalizedString(
+                            "accessibility.lapsed_notice",
+                            comment: "Notice: permission to control Keynote lapsed; set it to Always in the per-app list. %@ is the Keynote app's name (e.g. \"Keynote\" or \"Keynote Creator Studio\")"),
+                        appState.lapsedKeynoteName))
                         .font(.caption)
                         .foregroundColor(.secondary)
                         // Wrap rather than truncate when the window is narrow,
@@ -741,9 +743,11 @@ struct ContentView: View {
                         NSWorkspace.shared.open(accessibilityAppsSettingsURL)
                     }
                     .font(.caption)
-                    .help(NSLocalizedString(
-                        "tooltip.settings.accessibility_apps_open",
-                        comment: "Tooltip: opens the per-app Accessibility list"))
+                    .help(String(
+                        format: NSLocalizedString(
+                            "tooltip.settings.accessibility_apps_open",
+                            comment: "Tooltip: opens the per-app Accessibility list. %@ is the Keynote app's name (e.g. \"Keynote\" or \"Keynote Creator Studio\")"),
+                        appState.lapsedKeynoteName))
                 }
                 .padding(.horizontal)
                 .padding(.bottom, 6)
@@ -922,8 +926,9 @@ struct ContentView: View {
                     ) { error in
                         // See AppDelegate.placeSVGInKeynote: pattern-match,
                         // since KeynoteInsertError isn't Equatable.
-                        if case .accessibilityLapsedForKeynote = error {
+                        if case .accessibilityLapsedForKeynote(let appName) = error {
                             appState.accessibilityLapsedForKeynote = true
+                            appState.lapsedKeynoteName = appName
                         } else {
                             appState.accessibilityLapsedForKeynote = false
                         }
