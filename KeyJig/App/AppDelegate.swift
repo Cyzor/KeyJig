@@ -601,8 +601,18 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
                   let popoverWindow = popover.contentViewController?.view.window
             else { return }
 
-            // Convert the cursor position to the popover window's coordinate space.
             let screenPoint = NSEvent.mouseLocation
+
+            // A click on our own icon is togglePopover()'s business. On macOS
+            // 27.3 the release of the click that opened the popover reaches this
+            // monitor too, about 100 ms after show(), and used to close it again.
+            // NSMouseInRect, not contains(): the pointer is often pushed against
+            // the top edge of the screen, which contains() counts as outside.
+            if let iconFrame = self.statusBarItem?.button?.window?.frame,
+               NSMouseInRect(screenPoint, iconFrame, false) {
+                return
+            }
+
             let windowFrame = popoverWindow.frame
             if !windowFrame.contains(screenPoint) {
                 self.closePopover()
